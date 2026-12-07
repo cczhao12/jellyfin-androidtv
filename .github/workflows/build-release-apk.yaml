@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build release arm64-v8a (unsigned)
+    name: Build signed release arm64-v8a
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -27,8 +27,28 @@ jobs:
           java-version: "21"
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Assemble release APK for arm64-v8a
-        run: ./gradlew assembleRelease "-PabiFilter=arm64-v8a" "-Pjellyfin.version=0.20.2" --stacktrace
+      - name: Decode signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.JELLYFIN_KEYSTORE_B64 }}
+        run: |
+          test -n "$KEYSTORE_B64" || { echo "JELLYFIN_KEYSTORE_B64 secret is missing"; exit 1; }
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/jellyfin.jks"
+      - name: Assemble signed release APK for arm64-v8a
+        env:
+          STORE_PASSWORD: ${{ secrets.JELLYFIN_KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$STORE_PASSWORD" || { echo "JELLYFIN_KEYSTORE_PASSWORD secret is missing"; exit 1; }
+          ./gradlew assembleRelease \
+            "-PabiFilter=arm64-v8a" \
+            "-Pjellyfin.version=0.20.2" \
+            "-Pkeystore.file=$RUNNER_TEMP/jellyfin.jks" \
+            "-Pkeystore.password=$STORE_PASSWORD" \
+            "-Psigning.key.alias=jellyfin" \
+            "-Psigning.key.password=$STORE_PASSWORD" \
+            --stacktrace
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/jellyfin.jks"
       - name: Collect APK
         run: |
           mkdir -p build/gh-app-publish
@@ -37,7 +57,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: jellyfin-androidtv-release-arm64-unsigned
+          name: jellyfin-androidtv-release-arm64-signed
           retention-days: 14
           if-no-files-found: error
           path: build/gh-app-publish/

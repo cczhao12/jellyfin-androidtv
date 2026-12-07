@@ -92,7 +92,15 @@ requests! If you have a larger feature in mind please open an issue so we can di
 
 ### 签名与安装
 
-CI 产出的 release APK 不带签名（签名密钥不入库），安装前需本地签名：
+「App / Build Release APK」工作流在 CI 内直接签名，产物 `app-release.apk` 可安装。仓库需要配置两个
+Actions secrets（Settings → Secrets and variables → Actions → New repository secret）：
+
+| Secret | 内容 |
+| --- | --- |
+| `JELLYFIN_KEYSTORE_B64` | JKS 密钥库的 base64 文本：`base64 -w0 jellyfin-release.jks` |
+| `JELLYFIN_KEYSTORE_PASSWORD` | 密钥库密码，同时用作密钥密码（别名固定为 `jellyfin`） |
+
+密钥文件本身不入库；工作流把它解码到 `$RUNNER_TEMP`，构建结束后删除。若要在本地签名：
 
 ```shell
 BT=$ANDROID_HOME/build-tools/36.0.0
