@@ -13,10 +13,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.jellyfin.androidtv.ui.composable.rememberQueueEntry
+import org.jellyfin.androidtv.ui.composable.modifier.overscan
 import org.jellyfin.androidtv.ui.player.base.PlayerOverlayLayout
 import org.jellyfin.androidtv.ui.player.base.rememberPlayerOverlayVisibility
 import org.jellyfin.androidtv.ui.player.base.toast.MediaToastRegistry
 import org.jellyfin.androidtv.ui.player.base.toast.MediaToasts
+import org.jellyfin.androidtv.ui.shared.toolbar.ToolbarClock
+import org.jellyfin.androidtv.preference.UserPreferences
+import org.jellyfin.androidtv.preference.constant.ClockBehavior
+import org.jellyfin.androidtv.ui.settings.compat.rememberPreference
 import org.jellyfin.playback.core.PlaybackManager
 import org.jellyfin.playback.jellyfin.queue.baseItem
 import org.jellyfin.playback.jellyfin.queue.baseItemFlow
@@ -34,6 +39,12 @@ fun VideoPlayerOverlay(
 	val entry by rememberQueueEntry(playbackManager)
 	val item = entry?.run { baseItemFlow.collectAsState(baseItem) }?.value
 
+	val userPreferences = koinInject<UserPreferences>()
+	val clockAlwaysVisible by rememberPreference(userPreferences, UserPreferences.clockAlwaysVisibleDuringPlayback)
+	val clockBehavior by rememberPreference(userPreferences, UserPreferences.clockBehavior)
+	val persistentClockVisible = clockAlwaysVisible &&
+		(clockBehavior == ClockBehavior.ALWAYS || clockBehavior == ClockBehavior.IN_VIDEO)
+
 	Box(modifier = modifier) {
 		PlayerOverlayLayout(
 			visibilityState = visibilityState,
@@ -41,6 +52,7 @@ fun VideoPlayerOverlay(
 				Column {
 					VideoPlayerHeader(
 						item = item,
+						showClock = !persistentClockVisible,
 					)
 				}
 			},
@@ -51,6 +63,15 @@ fun VideoPlayerOverlay(
 				)
 			},
 		)
+
+		// Clock that stays visible independently of the playback overlay
+		if (persistentClockVisible) {
+			ToolbarClock(
+				modifier = Modifier
+					.align(Alignment.TopEnd)
+					.overscan()
+			)
+		}
 
 		// Playback info overlay - positioned below header area, always visible when enabled
 		if (showPlaybackInfo) {

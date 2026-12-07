@@ -327,6 +327,8 @@
     <string name="lbl_always">Always</string>
     <string name="pref_clock_display_browsing">While browsing</string>
     <string name="pref_clock_display_playback">During playback</string>
+    <string name="pref_clock_always_visible">Keep clock visible during playback</string>
+    <string name="pref_clock_always_visible_description">Always show the time in the top-right corner while watching, instead of only when the playback controls are on screen.</string>
     <string name="server_connecting">Connecting to %1$s</string>
     <string name="server_connection_failed">Unable to connect to server</string>
     <string name="server_connection_failed_candidates">Unable to connect to server, tried the following addresses: %1$s</string>

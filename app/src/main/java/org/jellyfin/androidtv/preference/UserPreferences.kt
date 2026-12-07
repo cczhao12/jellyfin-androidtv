@@ -207,6 +207,11 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		var clockBehavior = enumPreference("pref_clock_behavior", ClockBehavior.ALWAYS)
 
 		/**
+		 * Keep the clock visible during video playback even when the playback overlay is hidden.
+		 */
+		var clockAlwaysVisibleDuringPlayback = booleanPreference("pref_clock_always_visible_playback", false)
+
+		/**
 		 * Set when watched indicators should show on MyImageCardViews
 		 */
 		var watchedIndicatorBehavior = enumPreference("pref_watched_indicator_behavior", WatchedIndicatorBehavior.ALWAYS)

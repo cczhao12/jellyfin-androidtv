@@ -14,8 +14,9 @@ import org.jellyfin.sdk.model.api.BaseItemDto
 @Stable
 fun VideoPlayerHeader(
 	item: BaseItemDto?,
+	showClock: Boolean = true,
 ) {
-	PlayerHeader {
+	PlayerHeader(showClock = showClock) {
 		if (item != null) {
 			Text(
 				text = item.name.orEmpty(),

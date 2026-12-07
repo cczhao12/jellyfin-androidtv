@@ -17,6 +17,14 @@ android {
 		applicationId = namespace
 		versionName = project.getVersionName()
 		versionCode = getVersionCode(versionName!!)
+
+		// Optional ABI restriction for custom builds, for example:
+		//   ./gradlew assembleDebug -PabiFilter=arm64-v8a
+		providers.gradleProperty("abiFilter").orNull?.let { value ->
+			ndk {
+				abiFilters += value.split(",").map(String::trim)
+			}
+		}
 	}
 
 	buildFeatures {

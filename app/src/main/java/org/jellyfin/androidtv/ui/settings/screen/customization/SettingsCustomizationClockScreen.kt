@@ -10,6 +10,7 @@ import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.preference.constant.ClockBehavior
 import org.jellyfin.androidtv.ui.base.Text
+import org.jellyfin.androidtv.ui.base.form.Checkbox
 import org.jellyfin.androidtv.ui.base.form.RadioButton
 import org.jellyfin.androidtv.ui.base.list.ListButton
 import org.jellyfin.androidtv.ui.base.list.ListSection
@@ -43,6 +44,18 @@ fun SettingsCustomizationClockScreen() {
 				},
 				modifier = Modifier
 					.focusKey("clock_behavior_${entry.name}", initialFocus = clockBehavior == entry)
+			)
+		}
+
+		item {
+			var clockAlwaysVisible by rememberPreference(userPreferences, UserPreferences.clockAlwaysVisibleDuringPlayback)
+
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_clock_always_visible)) },
+				captionContent = { Text(stringResource(R.string.pref_clock_always_visible_description)) },
+				trailingContent = { Checkbox(checked = clockAlwaysVisible) },
+				onClick = { clockAlwaysVisible = !clockAlwaysVisible },
+				modifier = Modifier.focusKey("clock_always_visible")
 			)
 		}
 	}
