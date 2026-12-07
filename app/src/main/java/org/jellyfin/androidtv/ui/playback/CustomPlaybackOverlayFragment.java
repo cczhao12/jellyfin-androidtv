@@ -784,14 +784,12 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         long duration = controller == null ? 0 : controller.getDuration();
         long position = controller == null ? 0 : controller.getCurrentPosition();
 
-        boolean visible = enabled && duration > 0 && !mIsVisible && !mGuideVisible;
+        boolean visible = enabled && duration > 0;
         binding.persistentProgress.setVisibility(visible ? View.VISIBLE : View.GONE);
         if (!visible) return;
 
         float progress = Math.max(0f, Math.min(1f, (float) position / (float) duration));
-        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) binding.persistentProgressFill.getLayoutParams();
-        params.weight = progress;
-        binding.persistentProgressFill.setLayoutParams(params);
+        binding.persistentProgress.setProgress(Math.round(progress * binding.persistentProgress.getMax()));
     }
 
     private void showChapterPanel() {

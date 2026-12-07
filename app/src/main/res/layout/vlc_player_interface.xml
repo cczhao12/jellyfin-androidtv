@@ -116,24 +116,16 @@
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <LinearLayout
+    <ProgressBar
         android:id="@+id/persistentProgress"
+        style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="4dp"
+        android:layout_height="3dp"
         android:layout_gravity="bottom"
-        android:layout_marginStart="48dp"
-        android:layout_marginEnd="48dp"
-        android:layout_marginBottom="27dp"
-        android:background="#66FFFFFF"
-        android:orientation="horizontal"
-        android:visibility="gone">
-
-        <View
-            android:id="@+id/persistentProgressFill"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:background="@android:color/white" />
-    </LinearLayout>
+        android:max="1000"
+        android:progress="0"
+        android:progressDrawable="@drawable/persistent_progress"
+        android:visibility="gone" />
 
     <org.jellyfin.androidtv.ui.ClockUserView
         android:id="@+id/floatingClock"

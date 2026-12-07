@@ -17,7 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import org.jellyfin.androidtv.ui.composable.rememberPlayerProgress
+import org.jellyfin.androidtv.ui.composable.rememberPlayerPositionInfo
 import org.jellyfin.androidtv.ui.composable.rememberQueueEntry
 import org.jellyfin.androidtv.ui.composable.modifier.overscan
 import org.jellyfin.androidtv.ui.player.base.PlayerOverlayLayout
@@ -32,6 +32,7 @@ import org.jellyfin.playback.core.PlaybackManager
 import org.jellyfin.playback.jellyfin.queue.baseItem
 import org.jellyfin.playback.jellyfin.queue.baseItemFlow
 import org.koin.compose.koinInject
+import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun VideoPlayerOverlay(
@@ -51,7 +52,13 @@ fun VideoPlayerOverlay(
 	val persistentClockVisible = clockAlwaysVisible &&
 		(clockBehavior == ClockBehavior.ALWAYS || clockBehavior == ClockBehavior.IN_VIDEO)
 	val progressBarAlwaysVisible by rememberPreference(userPreferences, UserPreferences.progressBarAlwaysVisibleDuringPlayback)
-	val playerProgress by rememberPlayerProgress(playbackManager)
+	val positionInfo by rememberPlayerPositionInfo(playbackManager, precision = 1.seconds)
+	val playbackProgress = if (positionInfo.duration.inWholeMilliseconds > 0) {
+		(positionInfo.active.inWholeMilliseconds.toFloat() / positionInfo.duration.inWholeMilliseconds.toFloat())
+			.coerceIn(0f, 1f)
+	} else {
+		0f
+	}
 
 	Box(modifier = modifier) {
 		PlayerOverlayLayout(
@@ -81,13 +88,11 @@ fun VideoPlayerOverlay(
 			)
 		}
 
-		// Minimal progress bar that stays visible when the playback controls are hidden
-		if (progressBarAlwaysVisible && !visibilityState.visible) {
+		// Minimal progress bar pinned to the very bottom edge of the screen
+		if (progressBarAlwaysVisible) {
 			PersistentPlaybackProgress(
-				progress = playerProgress,
-				modifier = Modifier
-					.align(Alignment.BottomCenter)
-					.padding(horizontal = 48.dp, vertical = 27.dp),
+				progress = playbackProgress,
+				modifier = Modifier.align(Alignment.BottomCenter),
 			)
 		}
 
@@ -113,8 +118,8 @@ private fun PersistentPlaybackProgress(
 	Box(
 		modifier = modifier
 			.fillMaxWidth()
-			.height(4.dp)
-			.background(Color.White.copy(alpha = 0.35f))
+			.height(3.dp)
+			.background(Color.White.copy(alpha = 0.25f))
 	) {
 		Box(
 			modifier = Modifier

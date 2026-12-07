@@ -10,7 +10,7 @@ on:
         description: "Version name to build (for example 0.20.4; upstream latest + 1)"
         type: string
         required: false
-        default: "0.20.3"
+        default: "0.20.4"
 
 permissions:
   contents: write
@@ -37,7 +37,7 @@ jobs:
         id: version
         run: |
           VERSION="${{ inputs.version }}"
-          if [ -z "$VERSION" ]; then VERSION="0.20.3"; fi
+          if [ -z "$VERSION" ]; then VERSION="0.20.4"; fi
           echo "Building version $VERSION"
           echo "value=$VERSION" >> "$GITHUB_OUTPUT"
       - name: Verify custom patch is present
@@ -54,7 +54,7 @@ jobs:
           grep -q 'pref_progress_bar_always_visible_playback' \
             app/src/main/java/org/jellyfin/androidtv/preference/UserPreferences.kt \
             || { echo "ERROR: progress bar preference missing"; exit 1; }
-          grep -q 'persistentProgressFill' \
+          grep -q 'persistent_progress' \
             app/src/main/res/layout/vlc_player_interface.xml \
             || { echo "ERROR: legacy progress bar patch missing"; exit 1; }
           echo "Custom patches verified"
