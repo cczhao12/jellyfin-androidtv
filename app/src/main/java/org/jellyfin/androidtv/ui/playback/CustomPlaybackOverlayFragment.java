@@ -141,6 +141,14 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
     private final PlaybackOverlayFragmentHelper helper = new PlaybackOverlayFragmentHelper(this);
 
+    private final Runnable mProgressUpdateRunnable = new Runnable() {
+        @Override
+        public void run() {
+            updatePersistentProgress();
+            mHandler.postDelayed(this, 500);
+        }
+    };
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -234,6 +242,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
     public void onDestroyView() {
         super.onDestroyView();
 
+        mHandler.removeCallbacks(mProgressUpdateRunnable);
         binding = null;
         // To fix race condition in hide timer
         mIsVisible = false;
@@ -683,6 +692,8 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
         // Pick up preference changes made while the player was in the background
         updateFloatingClockVisibility();
+        mHandler.removeCallbacks(mProgressUpdateRunnable);
+        mHandler.post(mProgressUpdateRunnable);
 
         if (mAudioManager.requestAudioFocus(mAudioFocusChanged, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
             Timber.e("Unable to get audio focus");
@@ -694,6 +705,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
     @Override
     public void onPause() {
         super.onPause();
+        mHandler.removeCallbacks(mProgressUpdateRunnable);
         if (mItemsToPlay == null || mItemsToPlay.isEmpty()) return;
 
         setPlayPauseActionState(0);
@@ -730,6 +742,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         mIsVisible = true;
         binding.skipOverlay.setSkipUiEnabled(!mIsVisible && !mGuideVisible && !mPopupPanelVisible);
         updateFloatingClockVisibility();
+        updatePersistentProgress();
     }
 
     public void hide() {
@@ -740,6 +753,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         binding.topPanel.startAnimation(fadeOut);
         binding.skipOverlay.setSkipUiEnabled(!mIsVisible && !mGuideVisible && !mPopupPanelVisible);
         updateFloatingClockVisibility();
+        updatePersistentProgress();
     }
 
     /**
@@ -756,6 +770,28 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
         binding.floatingClock.setVisibility(clockEnabled && alwaysVisible && !mGuideVisible ? View.VISIBLE : View.GONE);
         binding.textClock.setVisibility(clockEnabled && alwaysVisible ? View.INVISIBLE : View.VISIBLE);
+    }
+
+    /**
+     * Minimal progress bar that stays visible while the playback overlay is hidden, if enabled.
+     * The progress is updated by mProgressUpdateRunnable while the fragment is resumed.
+     */
+    private void updatePersistentProgress() {
+        if (binding == null) return;
+
+        boolean enabled = userPreferences.getValue().get(UserPreferences.Companion.getProgressBarAlwaysVisibleDuringPlayback());
+        PlaybackController controller = playbackControllerContainer.getValue().getPlaybackController();
+        long duration = controller == null ? 0 : controller.getDuration();
+        long position = controller == null ? 0 : controller.getCurrentPosition();
+
+        boolean visible = enabled && duration > 0 && !mIsVisible && !mGuideVisible;
+        binding.persistentProgress.setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (!visible) return;
+
+        float progress = Math.max(0f, Math.min(1f, (float) position / (float) duration));
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) binding.persistentProgressFill.getLayoutParams();
+        params.weight = progress;
+        binding.persistentProgressFill.setLayoutParams(params);
     }
 
     private void showChapterPanel() {

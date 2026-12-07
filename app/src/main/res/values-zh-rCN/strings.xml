@@ -265,6 +265,8 @@
     <string name="pref_clock_display_playback">在播放时</string>
     <string name="pref_clock_always_visible">播放时常显时钟</string>
     <string name="pref_clock_always_visible_description">观看影片时始终在右上角显示时间，而不是只在控制条出现时才显示。</string>
+    <string name="pref_progress_bar_always_visible">播放时常显进度条</string>
+    <string name="pref_progress_bar_always_visible_description">观看影片时始终在屏幕底部显示一条细进度条，而不是只在控制条出现时才显示。</string>
     <string name="pref_clock_display_browsing">在浏览时</string>
     <string name="lbl_always">总是</string>
     <string name="pref_clock_display">显示时钟</string>

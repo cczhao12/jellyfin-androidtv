@@ -18,6 +18,7 @@ import org.jellyfin.androidtv.data.repository.ExternalAppRepository
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.base.Icon
 import org.jellyfin.androidtv.ui.base.LocalShapes
+import org.jellyfin.androidtv.ui.base.form.Checkbox
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.list.ListButton
 import org.jellyfin.androidtv.ui.base.list.ListSection
@@ -71,6 +72,18 @@ fun SettingsPlaybackScreen() {
 				headingContent = { Text(stringResource(R.string.photo_player)) },
 				onClick = { router.push(Routes.PLAYBACK_PHOTO_PLAYER) },
 				modifier = Modifier.focusKey(Routes.PLAYBACK_PHOTO_PLAYER)
+			)
+		}
+
+		item {
+			var progressBarAlwaysVisible by rememberPreference(userPreferences, UserPreferences.progressBarAlwaysVisibleDuringPlayback)
+
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_progress_bar_always_visible)) },
+				captionContent = { Text(stringResource(R.string.pref_progress_bar_always_visible_description)) },
+				trailingContent = { Checkbox(checked = progressBarAlwaysVisible) },
+				onClick = { progressBarAlwaysVisible = !progressBarAlwaysVisible },
+				modifier = Modifier.focusKey("progress_bar_always_visible")
 			)
 		}
 

@@ -60,12 +60,19 @@ requests! If you have a larger feature in mind please open an issue so we can di
 - 两套播放器均已适配：默认的 ExoPlayer/Leanback 播放器，以及 Compose 播放重写。开启时标题栏内的时钟会被隐藏，避免同一位置出现两个时间。
 - 中英文案已同步到 `values/strings.xml` 与 `values-zh-rCN/strings.xml`。
 
+### 定制功能：播放时常显进度条
+
+另一个开关位于 **设置 → 播放 → 播放时常显进度条**，默认关闭。开启后在屏幕底部显示一条细进度条，
+播放时持续更新；控制条出现时自动隐藏，避免与控制条里的进度条重叠。两套播放器同样都已适配。
+此开关独立于「显示时钟」的设置，时钟设为「从不」时进度条仍可正常常显。
+
 改动文件：
 
 | 文件 | 说明 |
 | --- | --- |
 | `app/src/main/java/org/jellyfin/androidtv/preference/UserPreferences.kt` | 新增 `clockAlwaysVisibleDuringPlayback` 偏好（默认 `false`） |
-| `app/src/main/java/org/jellyfin/androidtv/ui/settings/screen/customization/SettingsCustomizationClockScreen.kt` | 设置页新增开关行 |
+| `app/src/main/java/org/jellyfin/androidtv/ui/settings/screen/customization/SettingsCustomizationClockScreen.kt` | 时钟设置页新增开关行 |
+| `app/src/main/java/org/jellyfin/androidtv/ui/settings/screen/playback/SettingsPlaybackScreen.kt` | 播放设置页新增进度条开关行 |
 | `app/src/main/java/org/jellyfin/androidtv/ui/playback/CustomPlaybackOverlayFragment.java`<br>`app/src/main/res/layout/vlc_player_interface.xml` | 默认播放器的常驻时钟，随控制条显隐联动 |
 | `app/src/main/java/org/jellyfin/androidtv/ui/player/video/VideoPlayerOverlay.kt`<br>`app/src/main/java/org/jellyfin/androidtv/ui/player/base/PlayerHeader.kt`<br>`app/src/main/java/org/jellyfin/androidtv/ui/player/video/VideoPlayerHeader.kt` | Compose 播放器适配，`PlayerHeader` 支持隐藏原有钟 |
 | `app/build.gradle.kts` | 新增 `-PabiFilter` 构建参数，可只打包指定 ABI |
@@ -77,22 +84,22 @@ requests! If you have a larger feature in mind please open an issue so we can di
 
 ```shell
 # debug 包：可直接安装，包名带 .debug 后缀，可与官方版共存
-./gradlew assembleDebug -PabiFilter=arm64-v8a -Pjellyfin.version=0.20.2
+./gradlew assembleDebug -PabiFilter=arm64-v8a -Pjellyfin.version=0.20.3
 
 # release 包：产物未签名，需自行签名后再安装
-./gradlew assembleRelease -PabiFilter=arm64-v8a -Pjellyfin.version=0.20.2
+./gradlew assembleRelease -PabiFilter=arm64-v8a -Pjellyfin.version=0.20.3
 ```
 
 `-PabiFilter` 不传时不生效，仍按原版构建全部 ABI。
 
-「App / Build Release APK」支持手动触发，可填 `version` 输入（默认 `0.20.2`）。工作流在构建前检查定制补丁是否仍在源码中
+「App / Build Release APK」支持手动触发，可填 `version` 输入（默认 `0.20.3`）。工作流在构建前检查定制补丁是否仍在源码中
 （防止 fork 同步时丢掉提交），构建后用 `apksigner verify` 校验签名；通过后上传产物，并自动发布名为
 `custom-v<version>` 的 GitHub Release（tag 同名），APK 直接作为 Release 附件。同一版本重复构建会更新该 Release 的附件。
 
 ### 版本号约定
 
-非官方发布，版本号取「上游最新正式版 + 一位」以示区别：例如基于上游 v0.20.1 之后的代码记为 `0.20.2`，
-`versionCode` 由 `buildSrc` 的规则按 `MA.MI.PA.PR` 计算得到 `200299`。
+非官方发布，版本号取「上游最新正式版 + 一位」以示区别：例如基于上游 v0.20.1 之后的代码，时钟常显版本记为 `0.20.2`（`versionCode` 200299），
+加入进度条常显的版本记为 `0.20.3`（`versionCode` 200399）。`versionCode` 由 `buildSrc` 按 `MA.MI.PA.PR` 计算。
 
 ### 同步上游后的发版流程
 
