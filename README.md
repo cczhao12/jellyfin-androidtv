@@ -85,10 +85,24 @@ requests! If you have a larger feature in mind please open an issue so we can di
 
 `-PabiFilter` 不传时不生效，仍按原版构建全部 ABI。
 
+「App / Build Release APK」支持手动触发，可填 `version` 输入（默认 `0.20.2`）。工作流在构建前检查定制补丁是否仍在源码中
+（防止 fork 同步时丢掉提交），构建后用 `apksigner verify` 校验签名，通过才上传产物。
+
 ### 版本号约定
 
 非官方发布，版本号取「上游最新正式版 + 一位」以示区别：例如基于上游 v0.20.1 之后的代码记为 `0.20.2`，
 `versionCode` 由 `buildSrc` 的规则按 `MA.MI.PA.PR` 计算得到 `200299`。
+
+### 同步上游后的发版流程
+
+1. 网页端 **Sync fork → Update branch**（不要 force 覆盖）。同步是合并，会保留本 fork 的定制提交；若有冲突，
+   在生成的 PR 中解决。
+2. Actions → App / Build Release APK → Run workflow，在 `version` 中填「上游最新正式版 +1」，
+   例如上游发布 v0.20.3 就填 `0.20.4`。
+3. 下载产物，用 `adb install -r` 覆盖安装。签名密钥不变，因此**不需要卸载**，应用数据也会保留。
+
+版本号只是 APK 标签，决定不了功能；代码内容来自同步后的 master。若版本输入留空使用默认值，包依然包含定制功能，
+只是设置里显示的版本号不会随上游更新。
 
 ### 签名与安装
 

@@ -5,6 +5,12 @@ on:
     branches:
       - build/release-official
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version name to build (for example 0.20.4; upstream latest + 1)"
+        type: string
+        required: false
+        default: "0.20.2"
 
 permissions:
   contents: read
@@ -27,6 +33,25 @@ jobs:
           java-version: "21"
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+      - name: Resolve version
+        id: version
+        run: |
+          VERSION="${{ inputs.version }}"
+          if [ -z "$VERSION" ]; then VERSION="0.20.2"; fi
+          echo "Building version $VERSION"
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Verify custom patch is present
+        run: |
+          grep -q 'pref_clock_always_visible_playback' \
+            app/src/main/java/org/jellyfin/androidtv/preference/UserPreferences.kt \
+            || { echo "ERROR: clock preference missing - the fork sync may have dropped the custom commit"; exit 1; }
+          grep -q 'clockAlwaysVisibleDuringPlayback' \
+            app/src/main/java/org/jellyfin/androidtv/ui/player/video/VideoPlayerOverlay.kt \
+            || { echo "ERROR: video overlay patch missing"; exit 1; }
+          grep -q 'floatingClock' \
+            app/src/main/res/layout/vlc_player_interface.xml \
+            || { echo "ERROR: legacy player patch missing"; exit 1; }
+          echo "Custom clock patch verified"
       - name: Decode signing keystore
         env:
           KEYSTORE_B64: ${{ secrets.JELLYFIN_KEYSTORE_B64 }}
@@ -40,7 +65,7 @@ jobs:
           test -n "$STORE_PASSWORD" || { echo "JELLYFIN_KEYSTORE_PASSWORD secret is missing"; exit 1; }
           ./gradlew assembleRelease \
             "-PabiFilter=arm64-v8a" \
-            "-Pjellyfin.version=0.20.2" \
+            "-Pjellyfin.version=${{ steps.version.outputs.value }}" \
             "-Pkeystore.file=$RUNNER_TEMP/jellyfin.jks" \
             "-Pkeystore.password=$STORE_PASSWORD" \
             "-Psigning.key.alias=jellyfin" \
@@ -54,6 +79,13 @@ jobs:
           mkdir -p build/gh-app-publish
           find app/build/outputs/apk/release -iname "*.apk" -exec cp "{}" build/gh-app-publish/ \;
           ls -lh build/gh-app-publish/
+      - name: Verify APK signature
+        run: |
+          APK=$(find build/gh-app-publish -iname "*.apk" | head -n1)
+          test -n "$APK" || { echo "ERROR: no APK found"; exit 1; }
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)
+          "$BT/apksigner" verify --print-certs "$APK" || { echo "ERROR: signature verification failed"; exit 1; }
+          echo "APK signature verified with $BT/apksigner"
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
