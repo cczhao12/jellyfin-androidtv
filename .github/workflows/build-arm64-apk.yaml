@@ -1,0 +1,43 @@
+name: App / Build ARM64 APK
+
+on:
+  push:
+    branches:
+      - feat/clock-always-visible
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-arm64-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build arm64-v8a
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Assemble debug APK for arm64-v8a
+        run: ./gradlew assembleDebug "-PabiFilter=arm64-v8a" "-Pjellyfin.version=0.18.999" --stacktrace
+      - name: Collect APK
+        run: |
+          mkdir -p build/gh-app-publish
+          find app/build -iname "*.apk" -exec cp "{}" build/gh-app-publish/ \;
+          ls -lh build/gh-app-publish/
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: jellyfin-androidtv-arm64
+          retention-days: 14
+          if-no-files-found: error
+          path: build/gh-app-publish/

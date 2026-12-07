@@ -43,6 +43,8 @@ import org.jellyfin.androidtv.data.repository.CustomMessageRepository;
 import org.jellyfin.androidtv.data.service.BackgroundService;
 import org.jellyfin.androidtv.databinding.OverlayTvGuideBinding;
 import org.jellyfin.androidtv.databinding.VlcPlayerInterfaceBinding;
+import org.jellyfin.androidtv.preference.UserPreferences;
+import org.jellyfin.androidtv.preference.constant.ClockBehavior;
 import org.jellyfin.androidtv.ui.GuideChannelHeader;
 import org.jellyfin.androidtv.ui.GuidePagingButton;
 import org.jellyfin.androidtv.ui.HorizontalScrollViewListener;
@@ -135,6 +137,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
     private final Lazy<NavigationRepository> navigationRepository = inject(NavigationRepository.class);
     private final Lazy<BackgroundService> backgroundService = inject(BackgroundService.class);
     private final Lazy<ImageHelper> imageHelper = inject(ImageHelper.class);
+    private final Lazy<UserPreferences> userPreferences = inject(UserPreferences.class);
 
     private final PlaybackOverlayFragmentHelper helper = new PlaybackOverlayFragmentHelper(this);
 
@@ -176,6 +179,8 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         binding = VlcPlayerInterfaceBinding.inflate(inflater, container, false);
         binding.textClock.setVideoPlayer(true);
+        binding.floatingClock.setVideoPlayer(true);
+        updateFloatingClockVisibility();
 
         // inject the RowsSupportFragment in the popup container
         if (getChildFragmentManager().findFragmentById(R.id.rows_area) == null) {
@@ -676,6 +681,9 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         );
 
+        // Pick up preference changes made while the player was in the background
+        updateFloatingClockVisibility();
+
         if (mAudioManager.requestAudioFocus(mAudioFocusChanged, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
             Timber.e("Unable to get audio focus");
             Utils.showToast(requireContext(), R.string.msg_cannot_play_time);
@@ -721,6 +729,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         binding.topPanel.startAnimation(slideDown);
         mIsVisible = true;
         binding.skipOverlay.setSkipUiEnabled(!mIsVisible && !mGuideVisible && !mPopupPanelVisible);
+        updateFloatingClockVisibility();
     }
 
     public void hide() {
@@ -730,6 +739,23 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         mIsVisible = false;
         binding.topPanel.startAnimation(fadeOut);
         binding.skipOverlay.setSkipUiEnabled(!mIsVisible && !mGuideVisible && !mPopupPanelVisible);
+        updateFloatingClockVisibility();
+    }
+
+    /**
+     * Keep the clock in the top-right corner visible while the playback overlay is hidden, if enabled
+     * via the "keep clock visible during playback" preference. The clock inside the title panel is
+     * hidden in that case to avoid drawing two clocks at the same position.
+     */
+    private void updateFloatingClockVisibility() {
+        if (binding == null) return;
+
+        boolean clockEnabled = userPreferences.getValue().get(UserPreferences.Companion.getClockBehavior()) == ClockBehavior.ALWAYS
+                || userPreferences.getValue().get(UserPreferences.Companion.getClockBehavior()) == ClockBehavior.IN_VIDEO;
+        boolean alwaysVisible = userPreferences.getValue().get(UserPreferences.Companion.getClockAlwaysVisibleDuringPlayback());
+
+        binding.floatingClock.setVisibility(clockEnabled && alwaysVisible && !mGuideVisible ? View.VISIBLE : View.GONE);
+        binding.textClock.setVisibility(clockEnabled && alwaysVisible ? View.INVISIBLE : View.VISIBLE);
     }
 
     private void showChapterPanel() {
@@ -764,6 +790,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
             loadGuide();
         }
         binding.skipOverlay.setSkipUiEnabled(!mIsVisible && !mGuideVisible && !mPopupPanelVisible);
+        updateFloatingClockVisibility();
     }
 
     private void hideGuide() {
@@ -771,6 +798,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         playbackControllerContainer.getValue().getPlaybackController().mVideoManager.setVideoFullSize(true);
         mGuideVisible = false;
         binding.skipOverlay.setSkipUiEnabled(!mIsVisible && !mGuideVisible && !mPopupPanelVisible);
+        updateFloatingClockVisibility();
     }
 
     private void loadGuide() {

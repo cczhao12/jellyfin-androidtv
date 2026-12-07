@@ -1,0 +1,43 @@
+name: App / Build Release APK
+
+on:
+  push:
+    branches:
+      - build/release-official
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build release arm64-v8a (unsigned)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Assemble release APK for arm64-v8a
+        run: ./gradlew assembleRelease "-PabiFilter=arm64-v8a" "-Pjellyfin.version=0.20.2" --stacktrace
+      - name: Collect APK
+        run: |
+          mkdir -p build/gh-app-publish
+          find app/build/outputs/apk/release -iname "*.apk" -exec cp "{}" build/gh-app-publish/ \;
+          ls -lh build/gh-app-publish/
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: jellyfin-androidtv-release-arm64-unsigned
+          retention-days: 14
+          if-no-files-found: error
+          path: build/gh-app-publish/

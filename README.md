@@ -42,6 +42,70 @@
 Jellyfin for Android TV is a Jellyfin client for Android TV, Nvidia Shield, and Amazon Fire TV devices. We welcome all contributions and pull
 requests! If you have a larger feature in mind please open an issue so we can discuss the implementation before you start. 
 
+## 个人定制说明（本 fork）
+
+本仓库是 [jellyfin/jellyfin-androidtv](https://github.com/jellyfin/jellyfin-androidtv) 的个人定制分支，基线为上游 `master` 的
+`68e3ab8`（2026-12-06），即官方 v0.20.1 之后的代码。
+
+### 定制功能：播放时常显时钟
+
+原版行为：播放界面右上角的时钟跟随播放控制条，控制条 5 秒后自动隐藏，时钟随之消失，只有暂停或重新唤出控制条时才看得到时间。
+
+本分支新增了一个开关，开启后时钟独立于控制条常驻右上角：
+
+> **设置 → 自定义 → 显示时钟 → 播放时常显时钟**
+
+- 默认关闭，不改变原版行为。
+- 遵循「显示时钟」的既有取值：把它设为「从不」或「仅在浏览时」时，本开关不生效。
+- 两套播放器均已适配：默认的 ExoPlayer/Leanback 播放器，以及 Compose 播放重写。开启时标题栏内的时钟会被隐藏，避免同一位置出现两个时间。
+- 中英文案已同步到 `values/strings.xml` 与 `values-zh-rCN/strings.xml`。
+
+改动文件：
+
+| 文件 | 说明 |
+| --- | --- |
+| `app/src/main/java/org/jellyfin/androidtv/preference/UserPreferences.kt` | 新增 `clockAlwaysVisibleDuringPlayback` 偏好（默认 `false`） |
+| `app/src/main/java/org/jellyfin/androidtv/ui/settings/screen/customization/SettingsCustomizationClockScreen.kt` | 设置页新增开关行 |
+| `app/src/main/java/org/jellyfin/androidtv/ui/playback/CustomPlaybackOverlayFragment.java`<br>`app/src/main/res/layout/vlc_player_interface.xml` | 默认播放器的常驻时钟，随控制条显隐联动 |
+| `app/src/main/java/org/jellyfin/androidtv/ui/player/video/VideoPlayerOverlay.kt`<br>`app/src/main/java/org/jellyfin/androidtv/ui/player/base/PlayerHeader.kt`<br>`app/src/main/java/org/jellyfin/androidtv/ui/player/video/VideoPlayerHeader.kt` | Compose 播放器适配，`PlayerHeader` 支持隐藏原有钟 |
+| `app/build.gradle.kts` | 新增 `-PabiFilter` 构建参数，可只打包指定 ABI |
+
+### 构建
+
+`.github/workflows/build-arm64-apk.yaml`（debug）与 `build-release-apk.yaml`（release）只产出 `arm64-v8a` 单架构包，
+可在 Actions 页面手动触发（Run workflow）。手动构建：
+
+```shell
+# debug 包：可直接安装，包名带 .debug 后缀，可与官方版共存
+./gradlew assembleDebug -PabiFilter=arm64-v8a -Pjellyfin.version=0.20.2
+
+# release 包：产物未签名，需自行签名后再安装
+./gradlew assembleRelease -PabiFilter=arm64-v8a -Pjellyfin.version=0.20.2
+```
+
+`-PabiFilter` 不传时不生效，仍按原版构建全部 ABI。
+
+### 版本号约定
+
+非官方发布，版本号取「上游最新正式版 + 一位」以示区别：例如基于上游 v0.20.1 之后的代码记为 `0.20.2`，
+`versionCode` 由 `buildSrc` 的规则按 `MA.MI.PA.PR` 计算得到 `200299`。
+
+### 签名与安装
+
+CI 产出的 release APK 不带签名（签名密钥不入库），安装前需本地签名：
+
+```shell
+BT=$ANDROID_HOME/build-tools/36.0.0
+$BT/zipalign -c -p 4 app-release-unsigned.apk
+$BT/apksigner sign --ks jellyfin-release.jks --ks-key-alias jellyfin \
+  --ks-pass pass:YOUR_STORE_PASSWORD --key-pass pass:YOUR_KEY_PASSWORD \
+  --out jellyfin-arm64-signed.apk app-release-unsigned.apk
+$BT/apksigner verify --print-certs jellyfin-arm64-signed.apk
+```
+
+签名与官方版本不同，**无法覆盖安装**，必须先卸载官方版；卸载会清空应用数据。root 设备可参考
+[docs/data-migration.md](docs/data-migration.md) 迁移服务器配置与登录态。
+
 ## Building
 
 The app uses Gradle and requires the Android SDK. We recommend using Android Studio, which includes all required dependencies, for

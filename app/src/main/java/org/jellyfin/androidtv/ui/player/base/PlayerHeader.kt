@@ -14,6 +14,7 @@ import org.jellyfin.androidtv.ui.shared.toolbar.ToolbarClock
 
 @Composable
 fun PlayerHeader(
+	showClock: Boolean = true,
 	content: @Composable ColumnScope.() -> Unit,
 ) {
 	Row(
@@ -26,8 +27,10 @@ fun PlayerHeader(
 
 		Spacer(Modifier.weight(1f))
 
-		ToolbarClock(
-			modifier = Modifier.wrapContentWidth(unbounded = true)
-		)
+		if (showClock) {
+			ToolbarClock(
+				modifier = Modifier.wrapContentWidth(unbounded = true)
+			)
+		}
 	}
 }
