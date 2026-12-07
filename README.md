@@ -86,7 +86,8 @@ requests! If you have a larger feature in mind please open an issue so we can di
 `-PabiFilter` 不传时不生效，仍按原版构建全部 ABI。
 
 「App / Build Release APK」支持手动触发，可填 `version` 输入（默认 `0.20.2`）。工作流在构建前检查定制补丁是否仍在源码中
-（防止 fork 同步时丢掉提交），构建后用 `apksigner verify` 校验签名，通过才上传产物。
+（防止 fork 同步时丢掉提交），构建后用 `apksigner verify` 校验签名；通过后上传产物，并自动发布名为
+`custom-v<version>` 的 GitHub Release（tag 同名），APK 直接作为 Release 附件。同一版本重复构建会更新该 Release 的附件。
 
 ### 版本号约定
 
