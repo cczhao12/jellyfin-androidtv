@@ -69,8 +69,8 @@ requests! If you have a larger feature in mind please open an issue so we can di
 ### 定制功能：拖动进度条后确认播放
 
 **设置 → 播放 → 拖动进度条后确认播放**，默认开启（保持原版行为：拖动后暂停，按确认键继续）。
-关闭后，在**播放状态**下拖动进度条不会打断播放：拖动过程中画面继续播放，停止移动约 1 秒后自动跳到新位置并继续播放，
-无需再按确认键。快进/快退同样不会要求确认。若调整进度前处于**暂停状态**，逻辑不变：仍然保持暂停，需要手动按确认键才播放。两套播放器均已适配。
+关闭后，在**播放状态**下拖动进度条：拖动时画面暂停、可前后调整，停止移动约 1 秒后自动跳到新位置并继续播放，
+无需再按确认键；之后可以继续拖动，不需要先按返回键。快进/快退同样不会要求确认。若调整进度前处于**暂停状态**，逻辑不变：仍然保持暂停，需要手动按确认键才播放。两套播放器均已适配。
 
 改动文件：
 
@@ -90,15 +90,15 @@ requests! If you have a larger feature in mind please open an issue so we can di
 
 ```shell
 # debug 包：可直接安装，包名带 .debug 后缀，可与官方版共存
-./gradlew assembleDebug -PabiFilter=arm64-v8a -Pjellyfin.version=0.20.9
+./gradlew assembleDebug -PabiFilter=arm64-v8a -Pjellyfin.version=0.21.2
 
 # release 包：产物未签名，需自行签名后再安装
-./gradlew assembleRelease -PabiFilter=arm64-v8a -Pjellyfin.version=0.20.9
+./gradlew assembleRelease -PabiFilter=arm64-v8a -Pjellyfin.version=0.21.2
 ```
 
 `-PabiFilter` 不传时不生效，仍按原版构建全部 ABI。
 
-「App / Build Release APK」支持手动触发，可填 `version` 输入（默认 `0.20.9`）。工作流在构建前检查定制补丁是否仍在源码中
+「App / Build Release APK」支持手动触发，可填 `version` 输入（默认 `0.21.2`）。工作流在构建前检查定制补丁是否仍在源码中
 （防止 fork 同步时丢掉提交），构建后用 `apksigner verify` 校验签名；通过后上传产物，并自动发布名为
 `custom-v<version>` 的 GitHub Release（tag 同名），APK 直接作为 Release 附件。同一版本重复构建会更新该 Release 的附件。
 
@@ -116,15 +116,18 @@ requests! If you have a larger feature in mind please open an issue so we can di
 | `0.20.7` | 关闭开关时拖动不再暂停播放 | 200799 |
 | `0.20.8` | 拖动后多次重试恢复播放（适配转码缓冲） | 200899 |
 | `0.20.9` | 停止拖动后自动提交 seek，无需确认键 | 200999 |
+| `0.21.0` | 恢复拖动暂停，停手 1 秒后自动续播 | 210099 |
+| `0.21.1` | 模拟确认键，修复拖完无法再次拖动 | 210199 |
+| `0.21.2` | 清理重复续播逻辑，Compose 改为拖动开始时取状态 | 210299 |
 
-下一版用 `0.21.0`；若此时上游已发布更高版本，则取「上游版本 +1」。`versionCode` 由 `buildSrc` 按 `MA.MI.PA.PR` 计算。
+下一版用 `0.21.3`；若此时上游已发布更高版本，则取「上游版本 +1」。`versionCode` 由 `buildSrc` 按 `MA.MI.PA.PR` 计算。
 
 ### 同步上游后的发版流程
 
 1. 网页端 **Sync fork → Update branch**（不要 force 覆盖）。同步是合并，会保留本 fork 的定制提交；若有冲突，
    在生成的 PR 中解决。
 2. Actions → App / Build Release APK → Run workflow，在 `version` 中填上一版自定义版本 +1
-   （当前为 `0.20.9`，下一版填 `0.21.0`），并确保不低于上游最新正式版。
+   （当前为 `0.21.2`，下一版填 `0.21.3`），并确保不低于上游最新正式版。
 3. 下载产物，用 `adb install -r` 覆盖安装。签名密钥不变，因此**不需要卸载**，应用数据也会保留。
 
 版本号只是 APK 标签，决定不了功能；代码内容来自同步后的 master。若版本输入留空使用默认值，包依然包含定制功能，
