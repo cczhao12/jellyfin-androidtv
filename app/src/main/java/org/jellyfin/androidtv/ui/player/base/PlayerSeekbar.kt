@@ -1,7 +1,6 @@
 package org.jellyfin.androidtv.ui.player.base
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,8 +24,7 @@ import kotlin.time.Duration
 import kotlin.time.times
 
 private const val RESUME_RETRY_DELAY_MS = 500L
-private const val RESUME_RETRY_COUNT = 10
-private const val RECENTLY_PLAYING_WINDOW_MS = 3000L
+private const val RESUME_RETRY_COUNT = 4
 
 @Composable
 fun PlayerSeekbar(
@@ -46,21 +44,12 @@ fun PlayerSeekbar(
 
 	val userPreferences = koinInject<UserPreferences>()
 	val confirmAfterSeeking by rememberPreference(userPreferences, UserPreferences.confirmPlaybackAfterSeeking)
-	var lastPlayingAt by remember { mutableStateOf(0L) }
+	var wasPlayingAtScrubStart by remember { mutableStateOf(false) }
 	val coroutineScope = rememberCoroutineScope()
 	var resumeJob by remember { mutableStateOf<Job?>(null) }
 
-	// Remember when playback was last running, since scrubbing may pause it before we are notified.
-	LaunchedEffect(playState) {
-		if (playState == PlayState.PLAYING) lastPlayingAt = System.currentTimeMillis()
-	}
-
-	fun wasRecentlyPlaying(): Boolean =
-		playState == PlayState.PLAYING ||
-			System.currentTimeMillis() - lastPlayingAt < RECENTLY_PLAYING_WINDOW_MS
-
 	fun scheduleResume() {
-		if (confirmAfterSeeking || !wasRecentlyPlaying()) return
+		if (confirmAfterSeeking || !wasPlayingAtScrubStart) return
 		resumeJob?.cancel()
 		resumeJob = coroutineScope.launch {
 			repeat(RESUME_RETRY_COUNT) {
@@ -79,12 +68,18 @@ fun PlayerSeekbar(
 		seekForwardAmount = seekForwardAmount,
 		seekRewindAmount = seekRewindAmount,
 		onScrubbing = { scrubbing ->
+			// Capture the state at the moment the drag starts instead of using a time window.
+			if (scrubbing) wasPlayingAtScrubStart = playState == PlayState.PLAYING
 			playbackManager.state.setScrubbing(scrubbing)
 			if (!scrubbing) scheduleResume()
 		},
 		onSeek = { newPosition ->
+			// Seeks without active scrubbing come from the skip forward/back buttons.
+			if (!playbackManager.state.scrubbing.value) {
+				wasPlayingAtScrubStart = playState == PlayState.PLAYING
+			}
 			playbackManager.state.seek(newPosition)
-			scheduleResume()
+			if (!playbackManager.state.scrubbing.value) scheduleResume()
 		},
 		modifier = modifier,
 		colors = colors,

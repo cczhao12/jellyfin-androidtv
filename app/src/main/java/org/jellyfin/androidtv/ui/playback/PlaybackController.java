@@ -6,7 +6,6 @@ import static org.koin.java.KoinJavaComponent.inject;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.os.Handler;
-import android.os.SystemClock;
 import android.view.Display;
 import android.view.WindowManager;
 
@@ -66,32 +65,8 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     private Lazy<PlaybackManager> playbackManager = inject(PlaybackManager.class);
     private Lazy<UserPreferences> userPreferences = inject(UserPreferences.class);
 
-    // Timestamp of the last moment playback was playing, used to decide whether a seek interrupted playback
-    private long mLastPlayingTime = 0L;
     private boolean mSeekUiActive = false;
     private boolean mWasPlayingBeforeSeekUi = false;
-    private int mAutoResumeAttempts = 0;
-
-    /**
-     * Keeps trying to resume playback after a seek that interrupted playback. The stream may need
-     * a while to buffer, so a single delayed attempt is not enough on slower devices.
-     */
-    private final Runnable mAutoResumeRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (userPreferences.getValue().get(UserPreferences.Companion.getConfirmPlaybackAfterSeeking())) return;
-            if (mPlaybackState == PlaybackState.PLAYING) {
-                mAutoResumeAttempts = 0;
-                return;
-            }
-            if (mPlaybackState == PlaybackState.PAUSED) play(getCurrentPosition());
-            if (mPlaybackState == PlaybackState.PLAYING) {
-                mAutoResumeAttempts = 0;
-                return;
-            }
-            if (mAutoResumeAttempts++ < 20) mHandler.postDelayed(this, 500);
-        }
-    };
     private Lazy<VideoQueueManager> videoQueueManager = inject(VideoQueueManager.class);
     private Lazy<ApiClient> api = inject(ApiClient.class);
     private Lazy<DataRefreshService> dataRefreshService = inject(DataRefreshService.class);
@@ -999,9 +974,6 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     public void seek(long pos, boolean skipToNext) {
         if (pos <= 0) pos = 0;
 
-        // Auto-resume only when playback was running before the seek (progress bar drag or skip buttons).
-        boolean resumeAfterSeek = shouldAutoResumeAfterSeek();
-
         Timber.i("Trying to seek from %s to %d", mCurrentPosition, pos);
         Timber.d("Container: %s", mCurrentStreamInfo == null ? "unknown" : mCurrentStreamInfo.getContainer());
 
@@ -1089,13 +1061,6 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             }
         }
 
-        // Retry resuming for a few seconds: transcoded streams can stay in BUFFERING longer than a
-        // single delayed attempt, which previously made the seek look like it needed confirmation.
-        if (resumeAfterSeek) {
-            mAutoResumeAttempts = 0;
-            mHandler.removeCallbacks(mAutoResumeRunnable);
-            mHandler.postDelayed(mAutoResumeRunnable, 800);
-        }
     }
 
     private long currentSkipPos = 0;
@@ -1377,7 +1342,6 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     }
 
     public long getCurrentPosition() {
-        if (isPlaying()) mLastPlayingTime = SystemClock.elapsedRealtime();
         // don't report the real position if seeking
         return !isPlaying() && mSeekPosition != -1 ? mSeekPosition : mCurrentPosition;
     }
@@ -1402,20 +1366,6 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     public boolean shouldAutoCommitSeek() {
         return mSeekUiActive && mWasPlayingBeforeSeekUi &&
             !userPreferences.getValue().get(UserPreferences.Companion.getConfirmPlaybackAfterSeeking());
-    }
-
-    /**
-     * @return whether playback should resume automatically after a seek, based on the preference
-     * and whether playback was running before the seek.
-     */
-    private boolean shouldAutoResumeAfterSeek() {
-        if (userPreferences.getValue().get(UserPreferences.Companion.getConfirmPlaybackAfterSeeking())) {
-            return false;
-        }
-        if (mSeekUiActive) return mWasPlayingBeforeSeekUi;
-        // Fallback for seeks without the seek UI (skip forward/back): treat playback that stopped
-        // less than two seconds ago as playing, since Leanback pauses before seeking.
-        return isPlaying() || (SystemClock.elapsedRealtime() - mLastPlayingTime < 2000);
     }
 
     public boolean isPaused() {
