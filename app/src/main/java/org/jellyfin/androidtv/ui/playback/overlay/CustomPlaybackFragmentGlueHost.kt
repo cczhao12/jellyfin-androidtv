@@ -1,34 +1,18 @@
 package org.jellyfin.androidtv.ui.playback.overlay
 
-import android.os.Handler
-import android.os.Looper
 import androidx.leanback.app.PlaybackSupportFragment
 import androidx.leanback.app.PlaybackSupportFragmentGlueHost
 import androidx.leanback.widget.Action
 import androidx.leanback.widget.OnActionClickedListener
 import androidx.leanback.widget.PlaybackSeekDataProvider
 import androidx.leanback.widget.PlaybackSeekUi
-import org.jellyfin.androidtv.preference.UserPreferences
+import org.jellyfin.androidtv.ui.playback.PlaybackController
 import org.jellyfin.androidtv.ui.playback.overlay.action.CustomAction
-import org.koin.java.KoinJavaComponent
-
-private const val AUTO_RESUME_DELAY_MS = 600L
 
 class CustomPlaybackFragmentGlueHost(
 	private val fragment: PlaybackSupportFragment,
-	private val videoPlayerAdapter: VideoPlayerAdapter,
+	private val playbackController: PlaybackController,
 ) : PlaybackSupportFragmentGlueHost(fragment) {
-	private val handler = Handler(Looper.getMainLooper())
-	private var wasPlayingBeforeSeek = false
-
-	private val resumeAfterSeek = Runnable {
-		val confirmRequired = KoinJavaComponent.get<UserPreferences>(UserPreferences::class.java)
-			.get(UserPreferences.confirmPlaybackAfterSeeking)
-		if (!confirmRequired && wasPlayingBeforeSeek && !videoPlayerAdapter.isPlaying) {
-			videoPlayerAdapter.play()
-		}
-	}
-
 	override fun setOnActionClickedListener(listener: OnActionClickedListener?) {
 		if (listener == null) {
 			fragment.setOnPlaybackItemViewClickedListener(null)
@@ -48,6 +32,8 @@ class CustomPlaybackFragmentGlueHost(
 			return
 		}
 
+		// Track when seeking starts and finishes so the controller knows whether playback was
+		// interrupted by the seek and may resume automatically.
 		super.setPlaybackSeekUiClient(object : PlaybackSeekUi.Client() {
 			override fun getPlaybackSeekDataProvider(): PlaybackSeekDataProvider? =
 				client.playbackSeekDataProvider
@@ -55,8 +41,7 @@ class CustomPlaybackFragmentGlueHost(
 			override fun isSeekEnabled(): Boolean = client.isSeekEnabled
 
 			override fun onSeekStarted() {
-				wasPlayingBeforeSeek = videoPlayerAdapter.isPlaying
-				handler.removeCallbacks(resumeAfterSeek)
+				playbackController.onSeekUiStarted()
 				client.onSeekStarted()
 			}
 
@@ -66,11 +51,7 @@ class CustomPlaybackFragmentGlueHost(
 
 			override fun onSeekFinished(cancelled: Boolean) {
 				client.onSeekFinished(cancelled)
-				if (!cancelled && wasPlayingBeforeSeek) {
-					val confirmRequired = KoinJavaComponent.get<UserPreferences>(UserPreferences::class.java)
-						.get(UserPreferences.confirmPlaybackAfterSeeking)
-					if (!confirmRequired) handler.postDelayed(resumeAfterSeek, AUTO_RESUME_DELAY_MS)
-				}
+				playbackController.onSeekUiFinished()
 			}
 		})
 	}
