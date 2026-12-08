@@ -88,6 +88,18 @@ fun SettingsPlaybackScreen() {
 		}
 
 		item {
+			var confirmAfterSeeking by rememberPreference(userPreferences, UserPreferences.confirmPlaybackAfterSeeking)
+
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_confirm_playback_after_seeking)) },
+				captionContent = { Text(stringResource(R.string.pref_confirm_playback_after_seeking_description)) },
+				trailingContent = { Checkbox(checked = confirmAfterSeeking) },
+				onClick = { confirmAfterSeeking = !confirmAfterSeeking },
+				modifier = Modifier.focusKey("confirm_playback_after_seeking")
+			)
+		}
+
+		item {
 			ListButton(
 				leadingContent = { Icon(painterResource(R.drawable.ic_next_up), contentDescription = null) },
 				headingContent = { Text(stringResource(R.string.pref_playback_next_up)) },

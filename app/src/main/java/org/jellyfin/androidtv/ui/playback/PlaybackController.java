@@ -971,6 +971,10 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     public void seek(long pos, boolean skipToNext) {
         if (pos <= 0) pos = 0;
 
+        // Skip forward/back does not go through the Leanback seek UI, so handle auto-resume here.
+        // Seeking via the progress bar is handled by the seek UI client in CustomPlaybackFragmentGlueHost.
+        boolean resumeAfterSeek = isPlaying() && !userPreferences.getValue().get(UserPreferences.Companion.getConfirmPlaybackAfterSeeking());
+
         Timber.i("Trying to seek from %s to %d", mCurrentPosition, pos);
         Timber.d("Container: %s", mCurrentStreamInfo == null ? "unknown" : mCurrentStreamInfo.getContainer());
 
@@ -1056,6 +1060,12 @@ public class PlaybackController implements PlaybackControllerNotifiable {
                 if (mFragment != null) mFragment.setFadingEnabled(true);
                 startReportLoop();
             }
+        }
+
+        if (resumeAfterSeek) {
+            mHandler.postDelayed(() -> {
+                if (mPlaybackState == PlaybackState.PAUSED) play(getCurrentPosition());
+            }, 600);
         }
     }
 

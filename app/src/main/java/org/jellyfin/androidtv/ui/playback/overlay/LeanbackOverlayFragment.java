@@ -44,7 +44,7 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
 
         playerAdapter = new VideoPlayerAdapter(playbackController, this);
         playerGlue = new CustomPlaybackTransportControlGlue(getContext(), playerAdapter, playbackController);
-        playerGlue.setHost(new CustomPlaybackFragmentGlueHost(this));
+        playerGlue.setHost(new CustomPlaybackFragmentGlueHost(this, playerAdapter));
     }
 
     @Override

@@ -10,7 +10,7 @@ on:
         description: "Version name to build (for example 0.20.4; upstream latest + 1)"
         type: string
         required: false
-        default: "0.20.4"
+        default: "0.20.5"
 
 permissions:
   contents: write
@@ -37,7 +37,7 @@ jobs:
         id: version
         run: |
           VERSION="${{ inputs.version }}"
-          if [ -z "$VERSION" ]; then VERSION="0.20.4"; fi
+          if [ -z "$VERSION" ]; then VERSION="0.20.5"; fi
           echo "Building version $VERSION"
           echo "value=$VERSION" >> "$GITHUB_OUTPUT"
       - name: Verify custom patch is present
@@ -57,6 +57,9 @@ jobs:
           grep -q 'persistent_progress' \
             app/src/main/res/layout/vlc_player_interface.xml \
             || { echo "ERROR: legacy progress bar patch missing"; exit 1; }
+          grep -q 'confirmPlaybackAfterSeeking' \
+            app/src/main/java/org/jellyfin/androidtv/preference/UserPreferences.kt \
+            || { echo "ERROR: confirm-after-seeking preference missing"; exit 1; }
           echo "Custom patches verified"
       - name: Decode signing keystore
         env:
@@ -109,6 +112,7 @@ jobs:
 
             - 功能入口 1：设置 → 自定义 → 显示时钟 → 播放时常显时钟
             - 功能入口 2：设置 → 播放 → 播放时常显进度条
+            - 功能入口 3：设置 → 播放 → 拖动进度条后确认播放（关闭后自动续播）
             - 架构：arm64-v8a（64 位），已签名，可直接安装
             - 代码基线：本仓库 master（${{ github.sha }}），含定制提交
 

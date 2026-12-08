@@ -217,6 +217,11 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		var progressBarAlwaysVisibleDuringPlayback = booleanPreference("pref_progress_bar_always_visible_playback", false)
 
 		/**
+		 * Require an explicit confirm after seeking instead of resuming playback automatically.
+		 */
+		var confirmPlaybackAfterSeeking = booleanPreference("pref_confirm_playback_after_seeking", true)
+
+		/**
 		 * Set when watched indicators should show on MyImageCardViews
 		 */
 		var watchedIndicatorBehavior = enumPreference("pref_watched_indicator_behavior", WatchedIndicatorBehavior.ALWAYS)

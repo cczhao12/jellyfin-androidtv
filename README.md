@@ -66,6 +66,12 @@ requests! If you have a larger feature in mind please open an issue so we can di
 播放时持续更新，不受控制条显隐影响。两套播放器同样都已适配。
 此开关独立于「显示时钟」的设置，时钟设为「从不」时进度条仍可正常常显。
 
+### 定制功能：拖动进度条后确认播放
+
+**设置 → 播放 → 拖动进度条后确认播放**，默认开启（保持原版行为）。关闭后，在**播放状态**下拖动进度条或使用快进/快退，
+会在 600ms 后自动继续播放，无需再按一次确认键。若调整进度前处于**暂停状态**，逻辑不变：仍然保持暂停，
+需要手动按确认键才播放。两套播放器均已适配。
+
 改动文件：
 
 | 文件 | 说明 |
@@ -84,15 +90,15 @@ requests! If you have a larger feature in mind please open an issue so we can di
 
 ```shell
 # debug 包：可直接安装，包名带 .debug 后缀，可与官方版共存
-./gradlew assembleDebug -PabiFilter=arm64-v8a -Pjellyfin.version=0.20.4
+./gradlew assembleDebug -PabiFilter=arm64-v8a -Pjellyfin.version=0.20.5
 
 # release 包：产物未签名，需自行签名后再安装
-./gradlew assembleRelease -PabiFilter=arm64-v8a -Pjellyfin.version=0.20.4
+./gradlew assembleRelease -PabiFilter=arm64-v8a -Pjellyfin.version=0.20.5
 ```
 
 `-PabiFilter` 不传时不生效，仍按原版构建全部 ABI。
 
-「App / Build Release APK」支持手动触发，可填 `version` 输入（默认 `0.20.4`）。工作流在构建前检查定制补丁是否仍在源码中
+「App / Build Release APK」支持手动触发，可填 `version` 输入（默认 `0.20.5`）。工作流在构建前检查定制补丁是否仍在源码中
 （防止 fork 同步时丢掉提交），构建后用 `apksigner verify` 校验签名；通过后上传产物，并自动发布名为
 `custom-v<version>` 的 GitHub Release（tag 同名），APK 直接作为 Release 附件。同一版本重复构建会更新该 Release 的附件。
 
@@ -105,15 +111,16 @@ requests! If you have a larger feature in mind please open an issue so we can di
 | `0.20.2` | 时钟常显 | 200299 |
 | `0.20.3` | 加入进度条常显 | 200399 |
 | `0.20.4` | 进度条改为贴底显示 | 200499 |
+| `0.20.5` | 加入「拖动进度条后确认播放」开关 | 200599 |
 
-下一版用 `0.20.5`；若此时上游已发布更高版本，则取「上游版本 +1」。`versionCode` 由 `buildSrc` 按 `MA.MI.PA.PR` 计算。
+下一版用 `0.20.6`；若此时上游已发布更高版本，则取「上游版本 +1」。`versionCode` 由 `buildSrc` 按 `MA.MI.PA.PR` 计算。
 
 ### 同步上游后的发版流程
 
 1. 网页端 **Sync fork → Update branch**（不要 force 覆盖）。同步是合并，会保留本 fork 的定制提交；若有冲突，
    在生成的 PR 中解决。
 2. Actions → App / Build Release APK → Run workflow，在 `version` 中填上一版自定义版本 +1
-   （当前为 `0.20.4`，下一版填 `0.20.5`），并确保不低于上游最新正式版。
+   （当前为 `0.20.5`，下一版填 `0.20.6`），并确保不低于上游最新正式版。
 3. 下载产物，用 `adb install -r` 覆盖安装。签名密钥不变，因此**不需要卸载**，应用数据也会保留。
 
 版本号只是 APK 标签，决定不了功能；代码内容来自同步后的 master。若版本输入留空使用默认值，包依然包含定制功能，

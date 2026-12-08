@@ -267,6 +267,8 @@
     <string name="pref_clock_always_visible_description">观看影片时始终在右上角显示时间，而不是只在控制条出现时才显示。</string>
     <string name="pref_progress_bar_always_visible">播放时常显进度条</string>
     <string name="pref_progress_bar_always_visible_description">观看影片时始终在屏幕底部显示一条细进度条，而不是只在控制条出现时才显示。</string>
+    <string name="pref_confirm_playback_after_seeking">拖动进度条后确认播放</string>
+    <string name="pref_confirm_playback_after_seeking_description">保持当前行为：调整播放进度后需按确认键才继续播放。关闭后，在播放状态下调整进度会在短暂延时后自动继续播放。</string>
     <string name="pref_clock_display_browsing">在浏览时</string>
     <string name="lbl_always">总是</string>
     <string name="pref_clock_display">显示时钟</string>

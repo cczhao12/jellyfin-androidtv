@@ -3,23 +3,32 @@ package org.jellyfin.androidtv.ui.player.base
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.base.Seekbar
 import org.jellyfin.androidtv.ui.base.SeekbarColors
 import org.jellyfin.androidtv.ui.base.SeekbarDefaults
 import org.jellyfin.androidtv.ui.composable.rememberPlayerProgress
+import org.jellyfin.androidtv.ui.settings.compat.rememberPreference
 import org.jellyfin.playback.core.PlaybackManager
 import org.jellyfin.playback.core.model.PlayState
 import org.koin.compose.koinInject
 import kotlin.time.Duration
 import kotlin.time.times
 
+private const val AUTO_RESUME_DELAY_MS = 600L
+
 @Composable
 fun PlayerSeekbar(
 	modifier: Modifier = Modifier,
 	colors: SeekbarColors = SeekbarDefaults.colors(),
-	playbackManager: PlaybackManager = koinInject<PlaybackManager>(),
+	playbackManager: PlaybackManager = koinInject(),
 ) {
 	val playState by playbackManager.state.playState.collectAsState()
 	val positionInfo = playbackManager.state.positionInfo
@@ -31,14 +40,42 @@ fun PlayerSeekbar(
 	val seekForwardAmount = remember { playbackManager.options.defaultFastForwardAmount() }
 	val seekRewindAmount = remember { playbackManager.options.defaultRewindAmount() }
 
+	val userPreferences = koinInject<UserPreferences>()
+	val confirmAfterSeeking by rememberPreference(userPreferences, UserPreferences.confirmPlaybackAfterSeeking)
+	val coroutineScope = rememberCoroutineScope()
+	var resumeJob by remember { mutableStateOf<Job?>(null) }
+	var wasPlayingBeforeSeek = remember { mutableStateOf(false) }
+
+	fun scheduleResume() {
+		if (confirmAfterSeeking || !wasPlayingBeforeSeek.value) return
+		resumeJob?.cancel()
+		resumeJob = coroutineScope.launch {
+			delay(AUTO_RESUME_DELAY_MS)
+			if (playbackManager.state.playState.value == PlayState.PAUSED) {
+				playbackManager.state.unpause()
+			}
+		}
+	}
+
 	Seekbar(
 		progress = progress.toDouble() * positionInfo.duration,
 		buffer = positionInfo.buffer,
 		duration = positionInfo.duration,
 		seekForwardAmount = seekForwardAmount,
 		seekRewindAmount = seekRewindAmount,
-		onScrubbing = { scrubbing -> playbackManager.state.setScrubbing(scrubbing) },
-		onSeek = { progress -> playbackManager.state.seek(progress) },
+		onScrubbing = { scrubbing ->
+			if (scrubbing) wasPlayingBeforeSeek.value = playState == PlayState.PLAYING
+			playbackManager.state.setScrubbing(scrubbing)
+			if (!scrubbing) scheduleResume()
+		},
+		onSeek = { newPosition ->
+			// A seek without active scrubbing comes from the skip forward/back buttons.
+			if (!playbackManager.state.scrubbing.value) {
+				wasPlayingBeforeSeek.value = playState == PlayState.PLAYING
+			}
+			playbackManager.state.seek(newPosition)
+			if (!playbackManager.state.scrubbing.value) scheduleResume()
+		},
 		modifier = modifier,
 		colors = colors,
 		enabled = positionInfo.duration > Duration.ZERO,
