@@ -1,17 +1,12 @@
 package org.jellyfin.androidtv.ui.player.base
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.base.Seekbar
 import org.jellyfin.androidtv.ui.base.SeekbarColors
@@ -23,9 +18,6 @@ import org.jellyfin.playback.core.model.PlayState
 import org.koin.compose.koinInject
 import kotlin.time.Duration
 import kotlin.time.times
-
-private const val AUTO_RESUME_DELAY_MS = 1000L
-private const val RECENTLY_PLAYING_WINDOW_MS = 2000L
 
 @Composable
 fun PlayerSeekbar(
@@ -45,28 +37,7 @@ fun PlayerSeekbar(
 
 	val userPreferences = koinInject<UserPreferences>()
 	val confirmAfterSeeking by rememberPreference(userPreferences, UserPreferences.confirmPlaybackAfterSeeking)
-	val coroutineScope = rememberCoroutineScope()
-	var resumeJob by remember { mutableStateOf<Job?>(null) }
-	var lastPlayingAt by remember { mutableStateOf(0L) }
-
-	// Remember when playback was last running, since scrubbing pauses it before we are notified.
-	LaunchedEffect(playState) {
-		if (playState == PlayState.PLAYING) lastPlayingAt = System.currentTimeMillis()
-	}
-
-	fun wasRecentlyPlaying(): Boolean =
-		playState == PlayState.PLAYING || System.currentTimeMillis() - lastPlayingAt < RECENTLY_PLAYING_WINDOW_MS
-
-	fun scheduleResume() {
-		if (confirmAfterSeeking || !wasRecentlyPlaying()) return
-		resumeJob?.cancel()
-		resumeJob = coroutineScope.launch {
-			delay(AUTO_RESUME_DELAY_MS)
-			if (playbackManager.state.playState.value == PlayState.PAUSED) {
-				playbackManager.state.unpause()
-			}
-		}
-	}
+	var scrubbingActive by remember { mutableStateOf(false) }
 
 	Seekbar(
 		progress = progress.toDouble() * positionInfo.duration,
@@ -75,13 +46,19 @@ fun PlayerSeekbar(
 		seekForwardAmount = seekForwardAmount,
 		seekRewindAmount = seekRewindAmount,
 		onScrubbing = { scrubbing ->
-			playbackManager.state.setScrubbing(scrubbing)
-			if (!scrubbing) scheduleResume()
+			// Scrub mode pauses the backend. When "confirm after seeking" is disabled and playback
+			// is running, skip it entirely so seeking never interrupts playback.
+			val shouldPauseForScrubbing = confirmAfterSeeking || playState != PlayState.PLAYING
+			if (shouldPauseForScrubbing) {
+				playbackManager.state.setScrubbing(scrubbing)
+				scrubbingActive = scrubbing
+			} else if (scrubbingActive) {
+				// Clear a stale scrub state from a previous interaction.
+				playbackManager.state.setScrubbing(false)
+				scrubbingActive = false
+			}
 		},
-		onSeek = { newPosition ->
-			playbackManager.state.seek(newPosition)
-			if (!playbackManager.state.scrubbing.value) scheduleResume()
-		},
+		onSeek = { newPosition -> playbackManager.state.seek(newPosition) },
 		modifier = modifier,
 		colors = colors,
 		enabled = positionInfo.duration > Duration.ZERO,
