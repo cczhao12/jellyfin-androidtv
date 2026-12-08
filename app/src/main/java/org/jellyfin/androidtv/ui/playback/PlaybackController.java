@@ -1402,6 +1402,15 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     }
 
     /**
+     * @return whether a seek made through the seek UI should be committed automatically after the
+     * user stops moving the progress bar, instead of waiting for a confirmation press.
+     */
+    public boolean shouldAutoCommitSeek() {
+        return mSeekUiActive && mWasPlayingBeforeSeekUi &&
+            !userPreferences.getValue().get(UserPreferences.Companion.getConfirmPlaybackAfterSeeking());
+    }
+
+    /**
      * @return whether playback should resume automatically after a seek, based on the preference
      * and whether playback was running before the seek.
      */
