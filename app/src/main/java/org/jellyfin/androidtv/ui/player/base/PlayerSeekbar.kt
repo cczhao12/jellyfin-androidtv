@@ -46,7 +46,6 @@ fun PlayerSeekbar(
 
 	val userPreferences = koinInject<UserPreferences>()
 	val confirmAfterSeeking by rememberPreference(userPreferences, UserPreferences.confirmPlaybackAfterSeeking)
-	var scrubbingActive by remember { mutableStateOf(false) }
 	var lastPlayingAt by remember { mutableStateOf(0L) }
 	val coroutineScope = rememberCoroutineScope()
 	var resumeJob by remember { mutableStateOf<Job?>(null) }
@@ -80,16 +79,7 @@ fun PlayerSeekbar(
 		seekForwardAmount = seekForwardAmount,
 		seekRewindAmount = seekRewindAmount,
 		onScrubbing = { scrubbing ->
-			// Scrub mode pauses the backend. When "confirm after seeking" is disabled and playback
-			// is running, skip it so seeking does not interrupt playback.
-			val shouldPauseForScrubbing = confirmAfterSeeking || playState != PlayState.PLAYING
-			if (shouldPauseForScrubbing) {
-				playbackManager.state.setScrubbing(scrubbing)
-				scrubbingActive = scrubbing
-			} else if (scrubbingActive) {
-				playbackManager.state.setScrubbing(false)
-				scrubbingActive = false
-			}
+			playbackManager.state.setScrubbing(scrubbing)
 			if (!scrubbing) scheduleResume()
 		},
 		onSeek = { newPosition ->

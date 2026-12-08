@@ -10,7 +10,7 @@ on:
         description: "Version name to build (for example 0.20.4; upstream latest + 1)"
         type: string
         required: false
-        default: "0.20.9"
+        default: "0.21.0"
 
 permissions:
   contents: write
@@ -37,7 +37,7 @@ jobs:
         id: version
         run: |
           VERSION="${{ inputs.version }}"
-          if [ -z "$VERSION" ]; then VERSION="0.20.9"; fi
+          if [ -z "$VERSION" ]; then VERSION="0.21.0"; fi
           echo "Building version $VERSION"
           echo "value=$VERSION" >> "$GITHUB_OUTPUT"
       - name: Verify custom patch is present

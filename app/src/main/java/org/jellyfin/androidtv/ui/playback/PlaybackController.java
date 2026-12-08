@@ -872,12 +872,6 @@ public class PlaybackController implements PlaybackControllerNotifiable {
 
     public void pause() {
         Timber.i("pause called at %s", mCurrentPosition);
-        // The Leanback seek UI pauses playback as soon as scrubbing starts. When the user disabled
-        // "confirm playback after seeking", keep playing instead so a seek never interrupts playback.
-        if (mSeekUiActive && !userPreferences.getValue().get(UserPreferences.Companion.getConfirmPlaybackAfterSeeking())) {
-            Timber.d("Ignoring pause from seek UI, playback should continue");
-            return;
-        }
         // if playback is paused and the seekbar is scrubbed, it will call pause even if already paused
         if (mPlaybackState == PlaybackState.PAUSED) {
             Timber.d("already paused, ignoring");
