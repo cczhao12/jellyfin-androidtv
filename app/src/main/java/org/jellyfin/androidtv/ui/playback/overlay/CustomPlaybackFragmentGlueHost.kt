@@ -2,6 +2,8 @@ package org.jellyfin.androidtv.ui.playback.overlay
 
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.leanback.app.PlaybackSupportFragment
 import androidx.leanback.app.PlaybackSupportFragmentGlueHost
 import androidx.leanback.widget.Action
@@ -18,22 +20,20 @@ class CustomPlaybackFragmentGlueHost(
 	private val playbackController: PlaybackController,
 ) : PlaybackSupportFragmentGlueHost(fragment) {
 	private val handler = Handler(Looper.getMainLooper())
-	private var seekClient: PlaybackSeekUi.Client? = null
 	private var lastSeekPosition = -1L
-	private var autoCommitted = false
 
 	/**
-	 * Leanback only applies the new position when the user presses the confirm key (it calls
-	 * onSeekFinished). When "confirm playback after seeking" is disabled and playback was running,
-	 * commit the seek ourselves shortly after the user stops moving the progress bar.
+	 * Leanback applies the seek position and leaves seek mode when the confirm key is pressed.
+	 * When "confirm playback after seeking" is disabled and playback was running, send that key
+	 * press ourselves once the user stops moving the progress bar. This keeps Leanback's own state
+	 * consistent, so the progress bar can be used again right away.
 	 */
 	private val commitSeek = Runnable {
-		val client = seekClient ?: return@Runnable
-		if (lastSeekPosition >= 0 && playbackController.shouldAutoCommitSeek()) {
-			autoCommitted = true
-			client.onSeekFinished(false)
-			playbackController.onSeekUiFinished()
-		}
+		if (lastSeekPosition < 0 || !playbackController.shouldAutoCommitSeek()) return@Runnable
+		val view = fragment.view ?: return@Runnable
+		val now = SystemClock.uptimeMillis()
+		view.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, 0))
+		view.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER, 0))
 	}
 
 	override fun setOnActionClickedListener(listener: OnActionClickedListener?) {
@@ -54,10 +54,7 @@ class CustomPlaybackFragmentGlueHost(
 			super.setPlaybackSeekUiClient(null)
 			return
 		}
-		seekClient = client
 
-		// Track when seeking starts and finishes so the controller knows whether playback was
-		// interrupted by the seek and may resume automatically.
 		super.setPlaybackSeekUiClient(object : PlaybackSeekUi.Client() {
 			override fun getPlaybackSeekDataProvider(): PlaybackSeekDataProvider? =
 				client.playbackSeekDataProvider
@@ -66,7 +63,6 @@ class CustomPlaybackFragmentGlueHost(
 
 			override fun onSeekStarted() {
 				lastSeekPosition = -1L
-				autoCommitted = false
 				playbackController.onSeekUiStarted()
 				client.onSeekStarted()
 			}
@@ -82,9 +78,7 @@ class CustomPlaybackFragmentGlueHost(
 
 			override fun onSeekFinished(cancelled: Boolean) {
 				handler.removeCallbacks(commitSeek)
-				// The seek was already committed by the idle timer, don't apply it twice.
-				if (!autoCommitted) client.onSeekFinished(cancelled)
-				autoCommitted = false
+				client.onSeekFinished(cancelled)
 				playbackController.onSeekUiFinished()
 			}
 		})
