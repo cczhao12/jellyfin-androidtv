@@ -22,7 +22,7 @@ class CustomPlaybackFragmentGlueHost(
 	private var wasPlayingBeforeSeek = false
 
 	private val resumeAfterSeek = Runnable {
-		val confirmRequired = KoinJavaComponent.get(UserPreferences::class.java)
+		val confirmRequired = KoinJavaComponent.get<UserPreferences>(UserPreferences::class.java)
 			.get(UserPreferences.confirmPlaybackAfterSeeking)
 		if (!confirmRequired && wasPlayingBeforeSeek && !videoPlayerAdapter.isPlaying) {
 			videoPlayerAdapter.play()
@@ -67,7 +67,7 @@ class CustomPlaybackFragmentGlueHost(
 			override fun onSeekFinished(cancelled: Boolean) {
 				client.onSeekFinished(cancelled)
 				if (!cancelled && wasPlayingBeforeSeek) {
-					val confirmRequired = KoinJavaComponent.get(UserPreferences::class.java)
+					val confirmRequired = KoinJavaComponent.get<UserPreferences>(UserPreferences::class.java)
 						.get(UserPreferences.confirmPlaybackAfterSeeking)
 					if (!confirmRequired) handler.postDelayed(resumeAfterSeek, AUTO_RESUME_DELAY_MS)
 				}
