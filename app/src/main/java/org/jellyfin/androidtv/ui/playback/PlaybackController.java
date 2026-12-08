@@ -70,6 +70,28 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     private long mLastPlayingTime = 0L;
     private boolean mSeekUiActive = false;
     private boolean mWasPlayingBeforeSeekUi = false;
+    private int mAutoResumeAttempts = 0;
+
+    /**
+     * Keeps trying to resume playback after a seek that interrupted playback. The stream may need
+     * a while to buffer, so a single delayed attempt is not enough on slower devices.
+     */
+    private final Runnable mAutoResumeRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (userPreferences.getValue().get(UserPreferences.Companion.getConfirmPlaybackAfterSeeking())) return;
+            if (mPlaybackState == PlaybackState.PLAYING) {
+                mAutoResumeAttempts = 0;
+                return;
+            }
+            if (mPlaybackState == PlaybackState.PAUSED) play(getCurrentPosition());
+            if (mPlaybackState == PlaybackState.PLAYING) {
+                mAutoResumeAttempts = 0;
+                return;
+            }
+            if (mAutoResumeAttempts++ < 20) mHandler.postDelayed(this, 500);
+        }
+    };
     private Lazy<VideoQueueManager> videoQueueManager = inject(VideoQueueManager.class);
     private Lazy<ApiClient> api = inject(ApiClient.class);
     private Lazy<DataRefreshService> dataRefreshService = inject(DataRefreshService.class);
@@ -1073,11 +1095,12 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             }
         }
 
-        // Seeking via the progress bar no longer pauses playback, so only skip seeks need a fallback.
-        if (resumeAfterSeek && !mSeekUiActive) {
-            mHandler.postDelayed(() -> {
-                if (mPlaybackState == PlaybackState.PAUSED) play(getCurrentPosition());
-            }, 1000);
+        // Retry resuming for a few seconds: transcoded streams can stay in BUFFERING longer than a
+        // single delayed attempt, which previously made the seek look like it needed confirmation.
+        if (resumeAfterSeek) {
+            mAutoResumeAttempts = 0;
+            mHandler.removeCallbacks(mAutoResumeRunnable);
+            mHandler.postDelayed(mAutoResumeRunnable, 800);
         }
     }
 
