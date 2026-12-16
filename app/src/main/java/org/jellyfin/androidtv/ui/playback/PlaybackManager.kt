@@ -20,17 +20,36 @@ import org.jellyfin.sdk.model.api.PlaybackInfoDto
 import org.jellyfin.sdk.model.api.PlaybackInfoResponse
 
 /**
- * Append the user selected resolution limit to a transcoding url.
+ * Apply the user selected resolution limit to a transcoding url.
  *
  * Only transcoded streams are affected, direct play and direct stream keep the source resolution
  * so items the device can play natively are never downscaled by the server.
+ *
+ * The device profile already reports MaxWidth/MaxHeight, which means the transcoding url comes
+ * with those parameters filled in with the device capabilities. The server honours the first
+ * value it finds, so the existing parameters have to be replaced instead of appended.
  */
-private fun String.appendResolutionLimit(maxVideoResolution: MaxVideoResolution): String {
+private fun String.applyResolutionLimit(maxVideoResolution: MaxVideoResolution): String {
 	val maxWidth = maxVideoResolution.width ?: return this
 	val maxHeight = maxVideoResolution.height ?: return this
 
-	val separator = if (contains('?')) '&' else '?'
-	return "$this${separator}MaxWidth=$maxWidth&MaxHeight=$maxHeight"
+	val separatorIndex = indexOf('?')
+	val path = if (separatorIndex == -1) this else substring(0, separatorIndex)
+	val query = if (separatorIndex == -1) "" else substring(separatorIndex + 1)
+
+	val parameters = query
+		.split('&')
+		.filter { it.isNotEmpty() }
+		.filterNot {
+			val name = it.substringBefore('=')
+			name.equals("MaxWidth", ignoreCase = true) || name.equals("MaxHeight", ignoreCase = true)
+		}
+		.toMutableList()
+
+	parameters += "MaxWidth=$maxWidth"
+	parameters += "MaxHeight=$maxHeight"
+
+	return "$path?${parameters.joinToString("&")}"
 }
 
 private fun createStreamInfo(
@@ -73,7 +92,7 @@ private fun createStreamInfo(
 		container = source.transcodingContainer
 		mediaUrl = api
 			.createUrl(requireNotNull(source.transcodingUrl), ignorePathParameters = true)
-			.appendResolutionLimit(maxVideoResolution)
+			.applyResolutionLimit(maxVideoResolution)
 	}
 }
 
