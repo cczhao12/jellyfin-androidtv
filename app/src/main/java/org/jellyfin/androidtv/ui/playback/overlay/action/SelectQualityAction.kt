@@ -2,7 +2,6 @@ package org.jellyfin.androidtv.ui.playback.overlay.action
 
 import android.content.Context
 import android.view.Gravity
-import android.view.Menu
 import android.view.View
 import android.widget.PopupMenu
 import org.jellyfin.androidtv.R
@@ -42,34 +41,33 @@ class SelectQualityAction(
 		videoPlayerAdapter.leanbackOverlayFragment.setFading(false)
 		dismissPopup()
 		popup = PopupMenu(context, view, Gravity.END).apply {
-			qualityProfiles.values.forEachIndexed { i, selected ->
-				menu.add(0, i, i, selected)
-			}
-
-			menu.setGroupCheckable(0, true, true)
-
+			// Leanback maps the right key to fast forward, so a submenu can never be expanded here.
+			// Keep every entry in a single flat list: resolution first, then the bitrate presets.
 			val currentResolution = userPreferences[UserPreferences.maxVideoResolution]
-			val resolutionMenu = menu.addSubMenu(
-				Menu.NONE,
-				RESOLUTION_ITEM_BASE,
-				qualityProfiles.size,
-				context.getString(
-					R.string.max_video_resolution_menu_title,
-					context.getString(currentResolution.nameRes),
-				),
-			)
 			MaxVideoResolution.entries.forEachIndexed { i, resolution ->
-				resolutionMenu
-					.add(RESOLUTION_GROUP_ID, RESOLUTION_ITEM_BASE + i, i, context.getString(resolution.nameRes))
+				menu.add(
+					RESOLUTION_GROUP_ID,
+					RESOLUTION_ITEM_BASE + i,
+					i,
+					context.getString(
+						R.string.max_video_resolution_menu_title,
+						context.getString(resolution.nameRes),
+					),
+				)
 					.setCheckable(true)
 					.setChecked(currentResolution == resolution)
 			}
-			resolutionMenu.setGroupCheckable(RESOLUTION_GROUP_ID, true, true)
+			menu.setGroupCheckable(RESOLUTION_GROUP_ID, true, true)
+
+			qualityProfiles.values.forEachIndexed { i, selected ->
+				menu.add(0, i, RESOLUTION_ITEM_BASE + i, selected)
+			}
+
+			menu.setGroupCheckable(0, true, true)
 			val currentQualityIndex = qualityProfiles.keys.indexOf(qualityController.currentQuality)
 			if (currentQualityIndex != -1) {
-				menu.getItem(currentQualityIndex)?.let { item ->
-					item.isChecked = true
-				}
+				// Index based lookup would hit the resolution entries that are added first now
+				menu.findItem(currentQualityIndex)?.isChecked = true
 			}
 
 			setOnDismissListener {
