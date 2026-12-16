@@ -1,7 +1,6 @@
 package org.jellyfin.androidtv.util.profile
 
 import android.content.Context
-import android.util.Size
 import androidx.media3.common.MimeTypes
 import org.jellyfin.androidtv.constant.Codec
 import org.jellyfin.androidtv.preference.UserPreferences
@@ -10,7 +9,6 @@ import org.jellyfin.androidtv.preference.constant.BitstreamAudioFormat
 import org.jellyfin.androidtv.preference.constant.BitstreamAudioMode
 import org.jellyfin.androidtv.preference.constant.HdrFormat
 import org.jellyfin.androidtv.preference.constant.HdrOverrideMode
-import org.jellyfin.androidtv.preference.constant.MaxVideoResolution
 import org.jellyfin.androidtv.util.profile.codec.isPassthroughAudioAvailable
 import org.jellyfin.sdk.model.ServerVersion
 import org.jellyfin.sdk.model.api.CodecType
@@ -81,16 +79,6 @@ private fun UserPreferences.getMaxBitrate(): Int {
 	return (maxBitrate * 1_000_000).roundToInt()
 }
 
-/**
- * Clamp a device reported resolution to the user selected maximum.
- */
-private fun Size.limitTo(maxVideoResolution: MaxVideoResolution): Size {
-	val maxWidth = maxVideoResolution.width ?: return this
-	val maxHeight = maxVideoResolution.height ?: return this
-
-	return Size(minOf(width, maxWidth), minOf(height, maxHeight))
-}
-
 private fun UserPreferences.getHdrRangeTypesFor(mode: HdrOverrideMode): Set<VideoRangeType> =
 	HdrFormat.entries
 		.filter { this[it.preference] == mode }
@@ -116,7 +104,6 @@ fun createDeviceProfile(
 	return createDeviceProfile(
 		mediaTest = mediaTest,
 		maxBitrate = userPreferences.getMaxBitrate(),
-		maxVideoResolution = userPreferences[UserPreferences.maxVideoResolution],
 		isAC3PrefEnabled = userPreferences.isAudioCodecEnabled(context, BitstreamAudioFormat.AC3, mediaTest),
 		isEAC3PrefEnabled = userPreferences.isAudioCodecEnabled(context, BitstreamAudioFormat.EAC3, mediaTest),
 		isDTSPrefEnabled = userPreferences.isAudioCodecEnabled(context, BitstreamAudioFormat.DTS, mediaTest),
@@ -134,7 +121,6 @@ fun createDeviceProfile(
 fun createDeviceProfile(
 	mediaTest: MediaCodecCapabilitiesTest,
 	maxBitrate: Int,
-	maxVideoResolution: MaxVideoResolution,
 	isAC3PrefEnabled: Boolean,
 	isEAC3PrefEnabled: Boolean,
 	isDTSPrefEnabled: Boolean,
@@ -171,10 +157,10 @@ fun createDeviceProfile(
 	val supportsAV1 = mediaTest.supportsAV1()
 	val supportsAV1Main10 = mediaTest.supportsAV1Main10()
 	val supportsVC1 = mediaTest.supportsVc1()
-	val maxResolutionAVC = mediaTest.getMaxResolution(MimeTypes.VIDEO_H264).limitTo(maxVideoResolution)
-	val maxResolutionHevc = mediaTest.getMaxResolution(MimeTypes.VIDEO_H265).limitTo(maxVideoResolution)
-	val maxResolutionAV1 = mediaTest.getMaxResolution(MimeTypes.VIDEO_AV1).limitTo(maxVideoResolution)
-	val maxResolutionVC1 = mediaTest.getMaxResolution(MimeTypes.VIDEO_VC1).limitTo(maxVideoResolution)
+	val maxResolutionAVC = mediaTest.getMaxResolution(MimeTypes.VIDEO_H264)
+	val maxResolutionHevc = mediaTest.getMaxResolution(MimeTypes.VIDEO_H265)
+	val maxResolutionAV1 = mediaTest.getMaxResolution(MimeTypes.VIDEO_AV1)
+	val maxResolutionVC1 = mediaTest.getMaxResolution(MimeTypes.VIDEO_VC1)
 
 	/// HDR capabilities
 

@@ -8,6 +8,8 @@ import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.data.compat.PlaybackException
 import org.jellyfin.androidtv.data.compat.StreamInfo
 import org.jellyfin.androidtv.data.compat.VideoOptions
+import org.jellyfin.androidtv.preference.UserPreferences
+import org.jellyfin.androidtv.preference.constant.MaxVideoResolution
 import org.jellyfin.androidtv.util.apiclient.Response
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.hlsSegmentApi
@@ -17,10 +19,25 @@ import org.jellyfin.sdk.model.api.PlayMethod
 import org.jellyfin.sdk.model.api.PlaybackInfoDto
 import org.jellyfin.sdk.model.api.PlaybackInfoResponse
 
+/**
+ * Append the user selected resolution limit to a transcoding url.
+ *
+ * Only transcoded streams are affected, direct play and direct stream keep the source resolution
+ * so items the device can play natively are never downscaled by the server.
+ */
+private fun String.appendResolutionLimit(maxVideoResolution: MaxVideoResolution): String {
+	val maxWidth = maxVideoResolution.width ?: return this
+	val maxHeight = maxVideoResolution.height ?: return this
+
+	val separator = if (contains('?')) '&' else '?'
+	return "$this${separator}MaxWidth=$maxWidth&MaxHeight=$maxHeight"
+}
+
 private fun createStreamInfo(
 	api: ApiClient,
 	options: VideoOptions,
 	response: PlaybackInfoResponse,
+	maxVideoResolution: MaxVideoResolution,
 ): StreamInfo = StreamInfo().apply {
 	val source = response.mediaSources.firstOrNull {
 		options.mediaSourceId != null && it.id == options.mediaSourceId
@@ -54,12 +71,16 @@ private fun createStreamInfo(
 	} else if (source.supportsTranscoding) {
 		playMethod = PlayMethod.TRANSCODE
 		container = source.transcodingContainer
-		mediaUrl = api.createUrl(requireNotNull(source.transcodingUrl), ignorePathParameters = true)
+		mediaUrl = api.createUrl(
+			requireNotNull(source.transcodingUrl).appendResolutionLimit(maxVideoResolution),
+			ignorePathParameters = true,
+		)
 	}
 }
 
 class PlaybackManager(
-	private val api: ApiClient
+	private val api: ApiClient,
+	private val userPreferences: UserPreferences,
 ) {
 	fun getVideoStreamInfo(
 		lifecycleOwner: LifecycleOwner,
@@ -122,6 +143,6 @@ class PlaybackManager(
 			}
 		}
 
-		createStreamInfo(api, options, response)
+		createStreamInfo(api, options, response, userPreferences[UserPreferences.maxVideoResolution])
 	}
 }

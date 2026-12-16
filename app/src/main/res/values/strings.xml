@@ -8,12 +8,13 @@
     <string name="byletter_letters">ABCDEFGHIJKLMNOPQRSTUVWXYZ</string>
     <string name="pref_playback">Playback</string>
     <string name="pref_max_bitrate_title">Max streaming bitrate</string>
-    <string name="pref_max_video_resolution_title">Maximum output resolution</string>
+    <string name="pref_max_video_resolution_title">Transcode resolution limit</string>
     <string name="max_video_resolution_auto">Auto (device maximum)</string>
     <string name="max_video_resolution_4k">4K (2160p)</string>
     <string name="max_video_resolution_1440">1440p</string>
     <string name="max_video_resolution_1080">1080p</string>
     <string name="max_video_resolution_720">720p</string>
+    <string name="max_video_resolution_menu_title">Resolution limit (transcoding only)</string>
     <string name="settings_title">Preferences</string>
     <string name="pref_authentication_cat">Authentication</string>
     <string name="chapters">Chapters</string>
