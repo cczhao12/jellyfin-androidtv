@@ -12,6 +12,7 @@ import org.jellyfin.androidtv.preference.constant.BufferLength
 import org.jellyfin.androidtv.preference.constant.ClockBehavior
 import org.jellyfin.androidtv.preference.constant.HEVCLevel
 import org.jellyfin.androidtv.preference.constant.HdrOverrideMode
+import org.jellyfin.androidtv.preference.constant.MaxVideoResolution
 import org.jellyfin.androidtv.preference.constant.NextUpBehavior
 import org.jellyfin.androidtv.preference.constant.RefreshRateSwitchingBehavior
 import org.jellyfin.androidtv.preference.constant.StillWatchingBehavior
@@ -55,6 +56,12 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		 * Maximum bitrate in megabit for playback.
 		 */
 		var maxBitrate = stringPreference("pref_max_bitrate", "100")
+
+		/**
+		 * Maximum video resolution reported to the server. When it is lower than the source
+		 * resolution the server will downscale the video, reducing the transcoding load.
+		 */
+		var maxVideoResolution = enumPreference("pref_max_video_resolution", MaxVideoResolution.AUTO)
 
 		/**
 		 * Auto-play next item
