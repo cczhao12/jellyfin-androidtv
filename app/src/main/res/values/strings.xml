@@ -229,6 +229,10 @@
     <string name="lbl_playback_speed">Playback speed</string>
     <string name="lbl_quality_profile">Quality profile</string>
     <string name="lbl_resolution">Resolution limit</string>
+    <string name="pref_audio_track_strategy_title">Audio track preference</string>
+    <string name="audio_track_strategy_no_transcode">Prefer no transcoding (stereo, compatible codec)</string>
+    <string name="audio_track_strategy_surround">Prefer surround</string>
+    <string name="audio_track_strategy_follow_device">Follow device audio setting</string>
     <string name="lbl_subtitle_track">Select subtitle track</string>
     <string name="btn_got_it">Got it</string>
     <string name="lbl_clear_queue">Clear queue</string>

@@ -37,6 +37,7 @@ import org.jellyfin.androidtv.ui.settings.screen.livetv.SettingsLiveTvGuideOptio
 import org.jellyfin.androidtv.ui.settings.screen.playback.SettingsPlaybackAVCLevelScreen
 import org.jellyfin.androidtv.ui.settings.screen.playback.SettingsPlaybackAdvancedScreen
 import org.jellyfin.androidtv.ui.settings.screen.playback.SettingsPlaybackAudioBehaviorScreen
+import org.jellyfin.androidtv.ui.settings.screen.playback.SettingsPlaybackAudioTrackStrategyScreen
 import org.jellyfin.androidtv.ui.settings.screen.playback.SettingsPlaybackBitstreamAudioScreen
 import org.jellyfin.androidtv.ui.settings.screen.playback.SettingsPlaybackBufferLengthScreen
 import org.jellyfin.androidtv.ui.settings.screen.playback.SettingsPlaybackCodecScreen
@@ -107,6 +108,7 @@ object Routes {
 	const val PLAYBACK_RESUME_SUBTRACT_DURATION = "/playback/resume-subtract-duration"
 	const val PLAYBACK_MAX_BITRATE = "/playback/max-bitrate"
 	const val PLAYBACK_MAX_RESOLUTION = "/playback/max-resolution"
+	const val PLAYBACK_AUDIO_TRACK_STRATEGY = "/playback/audio-track-strategy"
 	const val PLAYBACK_REFRESH_RATE_SWITCHING_BEHAVIOR = "/playback/refresh-rate-switching-behavior"
 	const val PLAYBACK_ZOOM_MODE = "/playback/zoom-mode"
 	const val PLAYBACK_BUFFER_LENGTH = "/playback/buffer-length"
@@ -266,6 +268,9 @@ val routes = mapOf<String, RouteComposable>(
 	},
 	Routes.PLAYBACK_MAX_RESOLUTION to {
 		SettingsPlaybackMaxResolutionScreen()
+	},
+	Routes.PLAYBACK_AUDIO_TRACK_STRATEGY to {
+		SettingsPlaybackAudioTrackStrategyScreen()
 	},
 	Routes.PLAYBACK_REFRESH_RATE_SWITCHING_BEHAVIOR to {
 		SettingsPlaybackRefreshRateSwitchingBehaviorScreen()

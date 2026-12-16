@@ -99,6 +99,17 @@ fun SettingsPlaybackScreen() {
 		}
 
 		item {
+			var audioTrackStrategy by rememberPreference(userPreferences, UserPreferences.audioTrackStrategy)
+
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_audio_track_strategy_title)) },
+				captionContent = { Text(stringResource(audioTrackStrategy.nameRes)) },
+				onClick = { router.push(Routes.PLAYBACK_AUDIO_TRACK_STRATEGY) },
+				modifier = Modifier.focusKey(Routes.PLAYBACK_AUDIO_TRACK_STRATEGY)
+			)
+		}
+
+		item {
 			var confirmAfterSeeking by rememberPreference(userPreferences, UserPreferences.confirmPlaybackAfterSeeking)
 
 			ListButton(

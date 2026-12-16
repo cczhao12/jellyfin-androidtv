@@ -194,7 +194,7 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
         fastForwardAction = new FastForwardAction(context);
         skipPreviousAction = new SkipPreviousAction(context);
         skipNextAction = new SkipNextAction(context);
-        selectAudioAction = new SelectAudioAction(context, this);
+        selectAudioAction = new SelectAudioAction(context, this, KoinJavaComponent.get(UserPreferences.class));
         selectAudioAction.setLabels(new String[]{context.getString(R.string.lbl_audio_track)});
         closedCaptionsAction = new ClosedCaptionsAction(context, this);
         closedCaptionsAction.setLabels(new String[]{context.getString(R.string.lbl_subtitle_track)});

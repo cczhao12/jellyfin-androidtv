@@ -30,6 +30,7 @@ import org.jellyfin.androidtv.util.Utils;
 import org.jellyfin.androidtv.util.apiclient.ReportingHelper;
 import org.jellyfin.androidtv.util.apiclient.Response;
 import org.jellyfin.androidtv.util.profile.DeviceProfileKt;
+import org.jellyfin.androidtv.util.playback.AudioTrackSelectorKt;
 import org.jellyfin.androidtv.util.sdk.compat.JavaCompat;
 import org.jellyfin.sdk.api.client.ApiClient;
 import org.jellyfin.sdk.model.ServerVersion;
@@ -784,16 +785,15 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         if (mDefaultAudioIndex != -1)
             return;
 
-        Integer lastChosenLanguage = lastChosenLanguageAudioTrack(info.getMediaSource());
-        Integer remoteDefault = info.getMediaSource().getDefaultAudioStreamIndex();
-        Integer bestGuess = bestGuessAudioTrack(info.getMediaSource());
-
-        if (lastChosenLanguage != null)
-            mDefaultAudioIndex = lastChosenLanguage;
-        else if (remoteDefault != null)
-            mDefaultAudioIndex = remoteDefault;
-        else if (bestGuess != null)
-            mDefaultAudioIndex = bestGuess;
+        // A remembered series/item selection wins, otherwise the configured strategy scores every
+        // track so the device gets one it can play without transcoding.
+        Integer chosen = AudioTrackSelectorKt.chooseDefaultAudioIndex(
+                userPreferences.getValue(),
+                getCurrentlyPlayingItem(),
+                info.getMediaSource()
+        );
+        if (chosen != null)
+            mDefaultAudioIndex = chosen;
         Timber.d("default audio index set to %s", mDefaultAudioIndex);
     }
 

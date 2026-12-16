@@ -5,13 +5,16 @@ import android.view.Gravity
 import android.view.View
 import android.widget.PopupMenu
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.playback.PlaybackController
 import org.jellyfin.androidtv.ui.playback.overlay.CustomPlaybackTransportControlGlue
 import org.jellyfin.androidtv.ui.playback.overlay.VideoPlayerAdapter
+import org.jellyfin.androidtv.util.playback.rememberAudioSelection
 
 class SelectAudioAction(
 	context: Context,
 	customPlaybackTransportControlGlue: CustomPlaybackTransportControlGlue,
+	private val userPreferences: UserPreferences,
 ) : CustomAction(context, customPlaybackTransportControlGlue) {
 	private var popup: PopupMenu? = null
 
@@ -46,6 +49,12 @@ class SelectAudioAction(
 			}
 			setOnMenuItemClickListener { item ->
 				playbackController.switchAudioStream(item.itemId)
+				rememberAudioSelection(
+					userPreferences,
+					playbackController.currentlyPlayingItem,
+					playbackController.currentStreamInfo?.mediaSource,
+					item.itemId,
+				)
 				true
 			}
 		}

@@ -451,6 +451,10 @@
     <string name="episode_name_special">别称</string>
     <string name="lbl_quality_profile">质量配置</string>
     <string name="lbl_resolution">分辨率上限</string>
+    <string name="pref_audio_track_strategy_title">音轨优选策略</string>
+    <string name="audio_track_strategy_no_transcode">优先不转码（立体声 / 兼容编码）</string>
+    <string name="audio_track_strategy_surround">优先多声道</string>
+    <string name="audio_track_strategy_follow_device">跟随设备音频设置</string>
     <string name="desc_audio_night_mode">自动调平音量</string>
     <string name="pref_audio_night_mode">音频夜间模式（实验性）</string>
     <string name="app_notification_beta">应用已更新至 %1$s

@@ -6,6 +6,7 @@ import org.jellyfin.androidtv.preference.UserPreferences.Companion.screensaverIn
 import org.jellyfin.androidtv.preference.constant.AVCLevel
 import org.jellyfin.androidtv.preference.constant.AppTheme
 import org.jellyfin.androidtv.preference.constant.AudioBehavior
+import org.jellyfin.androidtv.preference.constant.AudioTrackStrategy
 import org.jellyfin.androidtv.preference.constant.BackdropBehavior
 import org.jellyfin.androidtv.preference.constant.BitstreamAudioMode
 import org.jellyfin.androidtv.preference.constant.BufferLength
@@ -135,6 +136,16 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		 * Preferred behavior for audio streaming.
 		 */
 		var audioBehaviour = enumPreference("audio_behavior", AudioBehavior.DIRECT_STREAM)
+
+		/**
+		 * Strategy used to pick the preferred audio track when a file has multiple tracks.
+		 */
+		var audioTrackStrategy = enumPreference("audio_track_strategy", AudioTrackStrategy.PREFER_NO_TRANSCODE)
+
+		/**
+		 * Remembered manual audio track selections, stored as "key=signature" entries.
+		 */
+		var audioTrackMemory = stringPreference("audio_track_memory", "")
 
 		/**
 		 * Preferred behavior for audio streaming.
