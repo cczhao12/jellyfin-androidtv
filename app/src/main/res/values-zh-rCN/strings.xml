@@ -11,7 +11,7 @@
     <string name="max_video_resolution_1440">1440p</string>
     <string name="max_video_resolution_1080">1080p</string>
     <string name="max_video_resolution_720">720p</string>
-    <string name="max_video_resolution_menu_title">分辨率上限：%1$s</string>
+    <string name="max_video_resolution_menu_title">分辨率：%1$s</string>
     <string name="settings_title">偏好</string>
     <string name="chapters">章节</string>
     <string name="lbl_settings">偏好</string>
@@ -450,6 +450,7 @@
     <string name="server_setup_incomplete">此服务器的设置尚未完成。 在浏览器中打开 Jellyfin 以完成设置，然后再登录。</string>
     <string name="episode_name_special">别称</string>
     <string name="lbl_quality_profile">质量配置</string>
+    <string name="lbl_resolution">分辨率上限</string>
     <string name="desc_audio_night_mode">自动调平音量</string>
     <string name="pref_audio_night_mode">音频夜间模式（实验性）</string>
     <string name="app_notification_beta">应用已更新至 %1$s
