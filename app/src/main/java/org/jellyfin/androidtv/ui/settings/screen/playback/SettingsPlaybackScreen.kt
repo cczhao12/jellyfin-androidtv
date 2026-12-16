@@ -88,6 +88,17 @@ fun SettingsPlaybackScreen() {
 		}
 
 		item {
+			var maxVideoResolution by rememberPreference(userPreferences, UserPreferences.maxVideoResolution)
+
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_max_video_resolution_title)) },
+				captionContent = { Text(stringResource(maxVideoResolution.nameRes)) },
+				onClick = { router.push(Routes.PLAYBACK_MAX_RESOLUTION) },
+				modifier = Modifier.focusKey(Routes.PLAYBACK_MAX_RESOLUTION)
+			)
+		}
+
+		item {
 			var confirmAfterSeeking by rememberPreference(userPreferences, UserPreferences.confirmPlaybackAfterSeeking)
 
 			ListButton(
@@ -143,17 +154,6 @@ fun SettingsPlaybackScreen() {
 				headingContent = { Text(stringResource(R.string.pref_playback_media_segments)) },
 				onClick = { router.push(Routes.PLAYBACK_MEDIA_SEGMENTS) },
 				modifier = Modifier.focusKey(Routes.PLAYBACK_MEDIA_SEGMENTS)
-			)
-		}
-
-		item {
-			var maxVideoResolution by rememberPreference(userPreferences, UserPreferences.maxVideoResolution)
-
-			ListButton(
-				headingContent = { Text(stringResource(R.string.pref_max_video_resolution_title)) },
-				captionContent = { Text(stringResource(maxVideoResolution.nameRes)) },
-				onClick = { router.push(Routes.PLAYBACK_MAX_RESOLUTION) },
-				modifier = Modifier.focusKey(Routes.PLAYBACK_MAX_RESOLUTION)
 			)
 		}
 
