@@ -147,6 +147,17 @@ fun SettingsPlaybackScreen() {
 		}
 
 		item {
+			var maxVideoResolution by rememberPreference(userPreferences, UserPreferences.maxVideoResolution)
+
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_max_video_resolution_title)) },
+				captionContent = { Text(stringResource(maxVideoResolution.nameRes)) },
+				onClick = { router.push(Routes.PLAYBACK_MAX_RESOLUTION) },
+				modifier = Modifier.focusKey(Routes.PLAYBACK_MAX_RESOLUTION)
+			)
+		}
+
+		item {
 			ListButton(
 				leadingContent = { Icon(painterResource(R.drawable.ic_more), contentDescription = null) },
 				headingContent = { Text(stringResource(R.string.pref_playback_advanced)) },

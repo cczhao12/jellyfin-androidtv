@@ -4,11 +4,15 @@ import android.content.Context
 import org.jellyfin.androidtv.R
 
 @Suppress("MagicNumber")
+// Trimmed to the values that actually change behaviour: anything above the source bitrate
+// means "no limit", so a long list of high presets is just noise on a local network.
 private val qualityOptions = setOf(
-	200.0, 180.0, 140.0, 120.0, 110.0, 100.0, // 100 >=
-	90.0, 80.0, 70.0, 60.0, 50.0, 40.0, 30.0, 20.0, 15.0, 10.0, // 10 >=
-	5.0, 3.0, 2.0, 1.0, // 1 >=
-	0.72, 0.42 // 0 >=
+	100.0, // 不限制（直连上限），也是默认值
+	40.0, // 4K 原盘
+	20.0, // 4K 常规 / 高码率 1080p
+	10.0, // 1080p 高画质
+	5.0, // 1080p 常规
+	2.0 // 弱网兜底
 )
 
 @Suppress("MagicNumber")

@@ -14,7 +14,7 @@
     <string name="max_video_resolution_1440">1440p</string>
     <string name="max_video_resolution_1080">1080p</string>
     <string name="max_video_resolution_720">720p</string>
-    <string name="max_video_resolution_menu_title">Resolution limit (transcoding only)</string>
+    <string name="max_video_resolution_menu_title">Resolution limit: %1$s</string>
     <string name="settings_title">Preferences</string>
     <string name="pref_authentication_cat">Authentication</string>
     <string name="chapters">Chapters</string>

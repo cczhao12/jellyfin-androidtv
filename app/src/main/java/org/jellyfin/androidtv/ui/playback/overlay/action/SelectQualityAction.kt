@@ -48,13 +48,16 @@ class SelectQualityAction(
 
 			menu.setGroupCheckable(0, true, true)
 
+			val currentResolution = userPreferences[UserPreferences.maxVideoResolution]
 			val resolutionMenu = menu.addSubMenu(
 				Menu.NONE,
 				RESOLUTION_ITEM_BASE,
 				qualityProfiles.size,
-				context.getString(R.string.max_video_resolution_menu_title),
+				context.getString(
+					R.string.max_video_resolution_menu_title,
+					context.getString(currentResolution.nameRes),
+				),
 			)
-			val currentResolution = userPreferences[UserPreferences.maxVideoResolution]
 			MaxVideoResolution.entries.forEachIndexed { i, resolution ->
 				resolutionMenu
 					.add(RESOLUTION_GROUP_ID, RESOLUTION_ITEM_BASE + i, i, context.getString(resolution.nameRes))

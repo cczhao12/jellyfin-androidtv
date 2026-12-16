@@ -71,10 +71,9 @@ private fun createStreamInfo(
 	} else if (source.supportsTranscoding) {
 		playMethod = PlayMethod.TRANSCODE
 		container = source.transcodingContainer
-		mediaUrl = api.createUrl(
-			requireNotNull(source.transcodingUrl).appendResolutionLimit(maxVideoResolution),
-			ignorePathParameters = true,
-		)
+		mediaUrl = api
+			.createUrl(requireNotNull(source.transcodingUrl), ignorePathParameters = true)
+			.appendResolutionLimit(maxVideoResolution)
 	}
 }
 

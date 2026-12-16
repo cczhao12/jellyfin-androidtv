@@ -11,7 +11,7 @@
     <string name="max_video_resolution_1440">1440p</string>
     <string name="max_video_resolution_1080">1080p</string>
     <string name="max_video_resolution_720">720p</string>
-    <string name="max_video_resolution_menu_title">分辨率上限（仅转码生效）</string>
+    <string name="max_video_resolution_menu_title">分辨率上限：%1$s</string>
     <string name="settings_title">偏好</string>
     <string name="chapters">章节</string>
     <string name="lbl_settings">偏好</string>
