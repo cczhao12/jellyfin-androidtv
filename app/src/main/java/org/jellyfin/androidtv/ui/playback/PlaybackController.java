@@ -1264,11 +1264,13 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             // select an audio track
             int eligibleAudioTrack = mDefaultAudioIndex;
 
-            // if track switching is done without rebuilding the stream, mCurrentOptions is updated
-            // otherwise, use the server default
+            // if track switching is done without rebuilding the stream, mCurrentOptions is updated.
+            // Otherwise keep the track picked by AudioTrackSelector and only fall back to the server
+            // default when nothing was picked - the server default is the first track flagged as
+            // default, which is often a surround track the device cannot play directly.
             if (mCurrentOptions.getAudioStreamIndex() != null) {
                 eligibleAudioTrack = mCurrentOptions.getAudioStreamIndex();
-            } else if (getCurrentMediaSource().getDefaultAudioStreamIndex() != null) {
+            } else if (eligibleAudioTrack < 0 && getCurrentMediaSource().getDefaultAudioStreamIndex() != null) {
                 eligibleAudioTrack = getCurrentMediaSource().getDefaultAudioStreamIndex();
             }
             switchAudioStream(eligibleAudioTrack);
