@@ -35,7 +35,6 @@ import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
-import androidx.media3.exoplayer.SeekParameters;
 import androidx.media3.exoplayer.analytics.AnalyticsListener;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
@@ -55,7 +54,6 @@ import org.jellyfin.androidtv.preference.constant.ZoomMode;
 import org.jellyfin.sdk.api.client.ApiClient;
 import org.jellyfin.sdk.model.api.MediaStream;
 import org.jellyfin.sdk.model.api.MediaStreamType;
-import org.jellyfin.sdk.model.api.PlayMethod;
 import org.jellyfin.sdk.model.api.SubtitleDeliveryMethod;
 import org.koin.java.KoinJavaComponent;
 
@@ -88,7 +86,6 @@ public class VideoManager {
 
     private long mMetaDuration = -1;
     private long lastExoPlayerPosition = -1;
-    private boolean useKeyframeSeek = false;
     private boolean nightModeEnabled;
 
     public boolean isContracted = false;
@@ -377,8 +374,7 @@ public class VideoManager {
         if (!isInitialized())
             return -1;
 
-        mExoPlayer.setSeekParameters(useKeyframeSeek ? SeekParameters.CLOSEST_SYNC : SeekParameters.EXACT);
-        Timber.i("Exo length in seek is: %d (keyframeOnly=%s)", getDuration(), useKeyframeSeek);
+        Timber.i("Exo length in seek is: %d", getDuration());
         mExoPlayer.seekTo(pos);
         return pos;
     }
@@ -397,12 +393,6 @@ public class VideoManager {
             return;
         }
         Timber.i("Video path set to: %s", path);
-
-        // Direct play feeds the original bitstream to the hardware decoder. Some decoders
-        // (e.g. RK3566 HEVC) stall when ExoPlayer flushes and resumes at a non-sync sample,
-        // so snap seeks to the nearest keyframe for direct play only.
-        useKeyframeSeek = streamInfo.getPlayMethod() == PlayMethod.DIRECT_PLAY;
-        Timber.i("Keyframe-only seek: %s (playMethod=%s)", useKeyframeSeek, streamInfo.getPlayMethod());
 
         try {
             // Add external subtitles
