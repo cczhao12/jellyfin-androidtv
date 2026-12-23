@@ -44,118 +44,111 @@ requests! If you have a larger feature in mind please open an issue so we can di
 
 ## 个人定制说明（本 fork）
 
-本仓库是 [jellyfin/jellyfin-androidtv](https://github.com/jellyfin/jellyfin-androidtv) 的个人定制分支，基线为上游 `master` 的
-`68e3ab8`（2026-12-06），即官方 v0.20.1 之后的代码。
+本仓库是 [jellyfin/jellyfin-androidtv](https://github.com/jellyfin/jellyfin-androidtv) 的个人定制分支，基线为上游 `master` 的 `68e3ab8`（2026-12-06，官方 v0.20.1 之后的代码）。定制改动全部在 `master` 上，Release 以 `custom-vX.Y.Z` 标签发布，APK 为 `arm64-v8a` 单架构、CI 内签名，同签名可直接覆盖安装。
 
-### 定制功能：播放时常显时钟
+> 当前版本：`custom-v0.21.12`
 
-原版行为：播放界面右上角的时钟跟随播放控制条，控制条 5 秒后自动隐藏，时钟随之消失，只有暂停或重新唤出控制条时才看得到时间。
+### 定制功能一览
 
-本分支新增了一个开关，开启后时钟独立于控制条常驻右上角：
+| 功能 | 入口 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| 播放时常显时钟 | 设置 → 自定义 → 显示时钟 → 播放时常显时钟 | 关 | 时钟独立于控制条常驻右上角；「显示时钟」设为「从不」或「仅在浏览时」时不生效；两套播放器均已适配 |
+| 播放时常显进度条 | 设置 → 播放 → 播放时常显进度条 | 关 | 屏幕最底边 3dp 细进度条，不受控制条显隐影响；两套播放器均已适配 |
+| 拖动进度条后确认播放 | 设置 → 播放 → 拖动进度条后确认播放 | 开 | 关闭后，播放状态下拖动停止约 1 秒自动跳到新位置续播；暂停状态下仍保持暂停，需确认键；两套播放器均已适配 |
+| 转码输出分辨率上限 | 设置 → 播放 → 转码输出分辨率上限（第 4 项）；播放中控制条独立「分辨率上限」按钮 | 自动 | 只改服务端返回的转码 URL 中的 `MaxWidth/MaxHeight`；直连播放与 DirectStream 一律不动 |
+| 音轨记忆与音轨优选 | 设置 → 播放 → 音轨优选策略 | 优先不转码 | 手动选轨按条目/剧集记忆；默认优先选择不需要转码的音轨（AAC > AC3 > MP3 > EAC3 > OPUS > FLAC > 其它 > DTS > TrueHD，≤2 声道加分） |
+| 直连播放拖动对齐关键帧 | 无开关，自动生效 | 开 | 仅 DirectPlay 生效；拖动时跳到最近的关键帧，避免部分 4K HEVC 片源在 RK3566 等硬解设备上直连 seek 卡死；转码/DirectStream 仍为精确 seek |
 
-> **设置 → 自定义 → 显示时钟 → 播放时常显时钟**
+### 各功能要点
 
-- 默认关闭，不改变原版行为。
-- 遵循「显示时钟」的既有取值：把它设为「从不」或「仅在浏览时」时，本开关不生效。
-- 两套播放器均已适配：默认的 ExoPlayer/Leanback 播放器，以及 Compose 播放重写。开启时标题栏内的时钟会被隐藏，避免同一位置出现两个时间。
-- 中英文案已同步到 `values/strings.xml` 与 `values-zh-rCN/strings.xml`。
+**播放时常显时钟**：Leanback 播放器用 `vlc_player_interface.xml` 中的 `floatingClock`（`ClockUserView`），由 `updateFloatingClockVisibility()` 联动控制条显隐；Compose 播放器在 `VideoPlayerOverlay` 中常驻 `ToolbarClock`，并隐藏标题栏原时钟避免重影。偏好 key `pref_clock_always_visible_playback`。
 
-### 定制功能：播放时常显进度条
+**播放时常显进度条**：Leanback 播放器用 `vlc_player_interface.xml` 中的 `persistentProgress`（`ProgressBar` + `res/drawable/persistent_progress.xml` clip 进度），`CustomPlaybackOverlayFragment` 每 500ms 更新；Compose 播放器在 `VideoPlayerOverlay` 中自绘 `PersistentPlaybackProgress`。偏好 key `pref_progress_bar_always_visible_playback`。
 
-另一个开关位于 **设置 → 播放 → 播放时常显进度条**，默认关闭。开启后在屏幕**最底边**显示一条细进度条，宽度随屏幕自适应、紧贴边缘；
-播放时持续更新，不受控制条显隐影响。两套播放器同样都已适配。
-此开关独立于「显示时钟」的设置，时钟设为「从不」时进度条仍可正常常显。
+**拖动进度条后确认播放**：Leanback 关闭开关时，由 `CustomPlaybackFragmentGlueHost.kt` 在停止拖动 1 秒后向 `fragment.view` 派发模拟 `DPAD_CENTER`，走与手动确认完全相同的路径，从而退出 seek 模式并应用位置（不能改成直接调用 `onSeekFinished()`，否则拖不动且需按返回解锁）；Compose 播放器由 `PlayerSeekbar.kt` 在停止拖动后重试 `unpause()`。偏好 key `pref_confirm_playback_after_seeking`（默认 `true`）。
 
-### 定制功能：拖动进度条后确认播放
+**转码输出分辨率上限**：偏好 `pref_max_video_resolution`（AUTO/4K/1440p/1080p/720p）。`PlaybackManager.createStreamInfo()` 只对 `TRANSCODE` 分支调用 `applyResolutionLimit()`，**替换**转码 URL 里已有的 `MaxWidth/MaxHeight`（服务端只认第一个同名参数，追加无效）。不要在 `DeviceProfile` 里给宽高封顶，否则会把本来能直连的 4K 也判定为不支持。不要用 `PopupMenu.addSubMenu()` 做子菜单（Leanback 会把右键当快进）。
 
-**设置 → 播放 → 拖动进度条后确认播放**，默认开启（保持原版行为：拖动后暂停，按确认键继续）。
-关闭后，在**播放状态**下拖动进度条：拖动时画面暂停、可前后调整，停止移动约 1 秒后自动跳到新位置并继续播放，
-无需再按确认键；之后可以继续拖动，不需要先按返回键。快进/快退同样不会要求确认。若调整进度前处于**暂停状态**，逻辑不变：仍然保持暂停，需要手动按确认键才播放。两套播放器均已适配。
+**音轨记忆与音轨优选**：`util/playback/AudioTrackSelector.kt` 按「语言+编码+声道」签名记录，键分 `i:<itemId>` 与 `s:<seriesId>`，仅用户手动选轨时写入，上限 200 条，存 `UserPreferences.audioTrackMemory`。`chooseDefaultAudioIndex()` 先查记忆再按策略打分（`PREFER_NO_TRANSCODE` / `PREFER_SURROUND` / `FOLLOW_DEVICE`）。`PlaybackController.setDefaultAudioIndex()` 接入该结果；注意 `onPlaybackStart()` 仅在 `eligibleAudioTrack < 0` 时才回退服务端默认，否则打分会被默认音轨顶掉。若某部剧被手动选轨「锁」住，再手动选回想要的音轨即可覆盖记忆。
 
-改动文件：
+**直连播放拖动对齐关键帧（0.21.12）**：`VideoManager.java` 在 `setMediaStreamInfo()` 记录 `useKeyframeSeek = (streamInfo.getPlayMethod() == PlayMethod.DIRECT_PLAY)`，`seekTo()` 前设置 `SeekParameters.CLOSEST_SYNC`（DirectPlay）或 `SeekParameters.EXACT`（其他）。背景：部分 4K HEVC 10bit 60fps 片源（如《两京十五日》S01E02，HEVC Main10 L5.1、IDR_N_LP、3 音轨）在 RK3566 盒子上直连播放从头到尾正常，但拖动/快进后停在最后一帧转圈；本地直连同样复现，转码后正常，排除 STRM/网络/服务端。代价：拖动位置会对齐到最近关键帧，GOP 较长时偏差约 2～3 秒，不影响正常观看。
+
+### 主要改动文件
 
 | 文件 | 说明 |
 | --- | --- |
-| `app/src/main/java/org/jellyfin/androidtv/preference/UserPreferences.kt` | 新增 `clockAlwaysVisibleDuringPlayback` 偏好（默认 `false`） |
-| `app/src/main/java/org/jellyfin/androidtv/ui/settings/screen/customization/SettingsCustomizationClockScreen.kt` | 时钟设置页新增开关行 |
-| `app/src/main/java/org/jellyfin/androidtv/ui/settings/screen/playback/SettingsPlaybackScreen.kt` | 播放设置页新增进度条开关行 |
-| `app/src/main/java/org/jellyfin/androidtv/ui/playback/CustomPlaybackOverlayFragment.java`<br>`app/src/main/res/layout/vlc_player_interface.xml` | 默认播放器的常驻时钟，随控制条显隐联动 |
-| `app/src/main/java/org/jellyfin/androidtv/ui/player/video/VideoPlayerOverlay.kt`<br>`app/src/main/java/org/jellyfin/androidtv/ui/player/base/PlayerHeader.kt`<br>`app/src/main/java/org/jellyfin/androidtv/ui/player/video/VideoPlayerHeader.kt` | Compose 播放器适配，`PlayerHeader` 支持隐藏原有钟 |
-| `app/build.gradle.kts` | 新增 `-PabiFilter` 构建参数，可只打包指定 ABI |
+| `app/src/main/java/org/jellyfin/androidtv/preference/UserPreferences.kt` | 全部定制偏好定义（时钟、进度条、拖动确认、分辨率上限、音轨记忆/策略等） |
+| `app/src/main/java/org/jellyfin/androidtv/preference/constant/MaxVideoResolution.kt` | 转码输出分辨率上限枚举 |
+| `app/src/main/java/org/jellyfin/androidtv/preference/constant/AudioTrackStrategy.kt` | 音轨优选策略枚举 |
+| `app/src/main/java/org/jellyfin/androidtv/util/playback/AudioTrackSelector.kt` | 音轨记忆与优选打分 |
+| `app/src/main/java/org/jellyfin/androidtv/ui/settings/screen/customization/SettingsCustomizationClockScreen.kt` | 时钟开关设置行 |
+| `app/src/main/java/org/jellyfin/androidtv/ui/settings/screen/playback/SettingsPlaybackScreen.kt`<br>`SettingsPlaybackPlayerScreen.kt`<br>`SettingsPlaybackAudioTrackStrategyScreen.kt` | 进度条、拖动确认、分辨率上限、音轨优选策略设置行 |
+| `app/src/main/java/org/jellyfin/androidtv/ui/playback/CustomPlaybackOverlayFragment.java`<br>`app/src/main/res/layout/vlc_player_interface.xml`<br>`app/src/main/res/drawable/persistent_progress.xml` | 默认播放器常驻时钟、贴底进度条 |
+| `app/src/main/java/org/jellyfin/androidtv/ui/playback/PlaybackController.java` | 拖动确认状态判定；音轨默认索引接入 `AudioTrackSelector` |
+| `app/src/main/java/org/jellyfin/androidtv/ui/playback/overlay/CustomPlaybackFragmentGlueHost.kt`<br>`LeanbackOverlayFragment.java` | Leanback 停手 1 秒模拟确认键 |
+| `app/src/main/java/org/jellyfin/androidtv/ui/playback/PlaybackManager.kt` | 转码 URL 的 `MaxWidth/MaxHeight` 替换（`applyResolutionLimit`） |
+| `app/src/main/java/org/jellyfin/androidtv/ui/playback/VideoManager.java` | DirectPlay 拖动对齐关键帧（`SeekParameters.CLOSEST_SYNC`） |
+| `app/src/main/java/org/jellyfin/androidtv/ui/player/video/VideoPlayerOverlay.kt`<br>`app/src/main/java/org/jellyfin/androidtv/ui/player/base/PlayerHeader.kt`<br>`app/src/main/java/org/jellyfin/androidtv/ui/player/video/VideoPlayerHeader.kt`<br>`app/src/main/java/org/jellyfin/androidtv/ui/player/base/PlayerSeekbar.kt` | Compose 播放器适配 |
+| `app/src/main/java/org/jellyfin/androidtv/ui/playback/overlay/action/SelectResolutionAction.kt`<br>`SelectQualityAction.kt`<br>`SelectAudioAction.kt` | 播放中分辨率/画质/音轨菜单 |
+| `app/build.gradle.kts` | `-PabiFilter` 构建参数，可只打包指定 ABI |
+| `.github/workflows/build-release-apk.yaml` | 发版主流程（补丁守卫、签名、验签、Release） |
+| `.github/workflows/build-arm64-apk.yaml` | debug 构建 |
 
-### 构建
+### 版本记录
 
-`.github/workflows/build-arm64-apk.yaml`（debug）与 `build-release-apk.yaml`（release）只产出 `arm64-v8a` 单架构包，
-可在 Actions 页面手动触发（Run workflow）。手动构建：
+| 版本 | 内容 |
+| --- | --- |
+| `0.20.2` | 播放时常显时钟 |
+| `0.20.3` | 播放时常显进度条 |
+| `0.20.4` | 进度条改为贴底显示 |
+| `0.20.5` | 加入「拖动进度条后确认播放」开关 |
+| `0.20.6`～`0.21.2` | 拖动确认逻辑迭代（最终为停手 1 秒模拟确认键 / Compose 重试续播） |
+| `0.21.4`～`0.21.8` | 转码输出分辨率上限（最终只改转码 URL，播放中独立菜单按钮） |
+| `0.21.9`～`0.21.11` | 音轨记忆与音轨优选；0.21.11 修复服务端默认音轨覆盖打分结果 |
+| `0.21.10` | 发版改为 push `custom-v*` 标签触发 |
+| `0.21.12` | 直连播放拖动对齐关键帧（`SeekParameters.CLOSEST_SYNC`） |
 
-```shell
-# debug 包：可直接安装，包名带 .debug 后缀，可与官方版共存
-./gradlew assembleDebug -PabiFilter=arm64-v8a -Pjellyfin.version=0.21.2
+下一版从 `0.21.13` 起；若上游已发布更高正式版，则取不低于上游的版本号。`versionCode` 由 `buildSrc` 按 `MA.MI.PA.PR` 自动计算。
 
-# release 包：产物未签名，需自行签名后再安装
-./gradlew assembleRelease -PabiFilter=arm64-v8a -Pjellyfin.version=0.21.2
+### 构建与发版
+
+**推荐：push 标签自动发版**（版本号唯一来源是标签）：
+
+```bash
+git commit -am "说明"
+git push origin master
+git tag custom-v0.21.13
+git push origin custom-v0.21.13
 ```
 
-`-PabiFilter` 不传时不生效，仍按原版构建全部 ABI。
+工作流 `App / Build Release APK` 会：检查定制补丁 marker 是否仍在源码中（防止同步上游时丢失提交）→ 构建 `arm64-v8a` release → CI 内签名 → `apksigner verify` 验签 → 上传产物并自动发布同名 `custom-v<version>` GitHub Release，APK 作为附件（同版本重复构建会更新附件）。
 
-「App / Build Release APK」支持手动触发，可填 `version` 输入（默认 `0.21.2`）。工作流在构建前检查定制补丁是否仍在源码中
-（防止 fork 同步时丢掉提交），构建后用 `apksigner verify` 校验签名；通过后上传产物，并自动发布名为
-`custom-v<version>` 的 GitHub Release（tag 同名），APK 直接作为 Release 附件。同一版本重复构建会更新该 Release 的附件。
+**手动触发**：Actions → App / Build Release APK → Run workflow，`version` 为必填项（例如 `0.21.13`）。
 
-### 版本号约定
+**本地构建**：
 
-非官方发布，版本号在上一版基础上递增，并且不低于上游最新正式版：
+```shell
+# debug 包：包名带 .debug 后缀，可与正式版共存
+./gradlew assembleDebug -PabiFilter=arm64-v8a -Pjellyfin.version=0.21.12
 
-| 版本 | 内容 | versionCode |
-| --- | --- | --- |
-| `0.20.2` | 时钟常显 | 200299 |
-| `0.20.3` | 加入进度条常显 | 200399 |
-| `0.20.4` | 进度条改为贴底显示 | 200499 |
-| `0.20.5` | 加入「拖动进度条后确认播放」开关 | 200599 |
-| `0.20.6` | 修正自动续播判定（记录最近播放时间） | 200699 |
-| `0.20.7` | 关闭开关时拖动不再暂停播放 | 200799 |
-| `0.20.8` | 拖动后多次重试恢复播放（适配转码缓冲） | 200899 |
-| `0.20.9` | 停止拖动后自动提交 seek，无需确认键 | 200999 |
-| `0.21.0` | 恢复拖动暂停，停手 1 秒后自动续播 | 210099 |
-| `0.21.1` | 模拟确认键，修复拖完无法再次拖动 | 210199 |
-| `0.21.2` | 清理重复续播逻辑，Compose 改为拖动开始时取状态 | 210299 |
+# release 包：产物未签名，需自行签名后再安装
+./gradlew assembleRelease -PabiFilter=arm64-v8a -Pjellyfin.version=0.21.12
+```
 
-下一版用 `0.21.3`；若此时上游已发布更高版本，则取「上游版本 +1」。`versionCode` 由 `buildSrc` 按 `MA.MI.PA.PR` 计算。
-
-### 同步上游后的发版流程
-
-1. 网页端 **Sync fork → Update branch**（不要 force 覆盖）。同步是合并，会保留本 fork 的定制提交；若有冲突，
-   在生成的 PR 中解决。
-2. Actions → App / Build Release APK → Run workflow，在 `version` 中填上一版自定义版本 +1
-   （当前为 `0.21.2`，下一版填 `0.21.3`），并确保不低于上游最新正式版。
-3. 下载产物，用 `adb install -r` 覆盖安装。签名密钥不变，因此**不需要卸载**，应用数据也会保留。
-
-版本号只是 APK 标签，决定不了功能；代码内容来自同步后的 master。若版本输入留空使用默认值，包依然包含定制功能，
-只是设置里显示的版本号不会随上游更新。
+`-PabiFilter` 不传时仍按原版构建全部 ABI。
 
 ### 签名与安装
 
-「App / Build Release APK」工作流在 CI 内直接签名，产物 `app-release.apk` 可安装。仓库需要配置两个
-Actions secrets（Settings → Secrets and variables → Actions → New repository secret）：
+Release 在 CI 内直接签名并校验。仓库需要配置两个 Actions secrets（Settings → Secrets and variables → Actions）：
 
 | Secret | 内容 |
 | --- | --- |
 | `JELLYFIN_KEYSTORE_B64` | JKS 密钥库的 base64 文本：`base64 -w0 jellyfin-release.jks` |
 | `JELLYFIN_KEYSTORE_PASSWORD` | 密钥库密码，同时用作密钥密码（别名固定为 `jellyfin`） |
 
-密钥文件本身不入库；工作流把它解码到 `$RUNNER_TEMP`，构建结束后删除。若要在本地签名：
+密钥文件不入库，工作流解码到 `$RUNNER_TEMP` 并在构建后删除。**签名密钥不能丢**，否则以后只能卸载重装。
 
-```shell
-BT=$ANDROID_HOME/build-tools/36.0.0
-$BT/zipalign -c -p 4 app-release-unsigned.apk
-$BT/apksigner sign --ks jellyfin-release.jks --ks-key-alias jellyfin \
-  --ks-pass pass:YOUR_STORE_PASSWORD --key-pass pass:YOUR_KEY_PASSWORD \
-  --out jellyfin-arm64-signed.apk app-release-unsigned.apk
-$BT/apksigner verify --print-certs jellyfin-arm64-signed.apk
-```
-
-签名与官方版本不同，**无法覆盖安装**，必须先卸载官方版；卸载会清空应用数据。root 设备可参考
-[docs/data-migration.md](docs/data-migration.md) 迁移服务器配置与登录态。
+同签名版本可直接覆盖安装（`adb install -r` 或直接安装 APK），应用数据保留。与官方版签名不同，从官方版切换过来必须先卸载官方版（会清空应用数据）；root 设备可参考 [docs/data-migration.md](docs/data-migration.md) 迁移服务器配置与登录态。
 
 ## Building
 
