@@ -44,9 +44,9 @@ requests! If you have a larger feature in mind please open an issue so we can di
 
 ## 个人定制说明（本 fork）
 
-本仓库是 [jellyfin/jellyfin-androidtv](https://github.com/jellyfin/jellyfin-androidtv) 的个人定制分支，基线为上游 `master` 的 `68e3ab8`（2026-12-06，官方 v0.20.1 之后的代码）。定制改动全部在 `master` 上，Release 以 `custom-vX.Y.Z` 标签发布，APK 为 `arm64-v8a` 单架构、CI 内签名，同签名可直接覆盖安装。
+本仓库是 [jellyfin/jellyfin-androidtv](https://github.com/jellyfin/jellyfin-androidtv) 的个人定制分支，当前基线为上游 `master` 的 `9e7622f`（2026-12-29，上游最新正式版为 `v0.20.3`）。定制改动全部在 `master` 上，Release 以 `custom-vX.Y.Z` 标签发布，APK 为 `arm64-v8a` 单架构、CI 内签名，同签名可直接覆盖安装。
 
-> 当前版本：`custom-v0.21.12`
+> 当前版本：`custom-v0.21.13`
 
 ### 定制功能一览
 
@@ -57,7 +57,7 @@ requests! If you have a larger feature in mind please open an issue so we can di
 | 拖动进度条后确认播放 | 设置 → 播放 → 拖动进度条后确认播放 | 开 | 关闭后，播放状态下拖动停止约 1 秒自动跳到新位置续播；暂停状态下仍保持暂停，需确认键；两套播放器均已适配 |
 | 转码输出分辨率上限 | 设置 → 播放 → 转码输出分辨率上限（第 4 项）；播放中控制条独立「分辨率上限」按钮 | 自动 | 只改服务端返回的转码 URL 中的 `MaxWidth/MaxHeight`；直连播放与 DirectStream 一律不动 |
 | 音轨记忆与音轨优选 | 设置 → 播放 → 音轨优选策略 | 优先不转码 | 手动选轨按条目/剧集记忆；默认优先选择不需要转码的音轨（AAC > AC3 > MP3 > EAC3 > OPUS > FLAC > 其它 > DTS > TrueHD，≤2 声道加分） |
-| 直连播放拖动对齐关键帧 | 无开关，自动生效 | 开 | 仅 DirectPlay 生效；拖动时跳到最近的关键帧，避免部分 4K HEVC 片源在 RK3566 等硬解设备上直连 seek 卡死；转码/DirectStream 仍为精确 seek |
+| 直连播放拖动对齐关键帧 | 无开关，自动生效 | 开 | 仅默认播放器（`VideoManager`）DirectPlay 生效；拖动时跳到最近的关键帧，避免部分 4K HEVC 片源在 RK3566 等硬解设备上直连 seek 卡死；转码/DirectStream 仍为精确 seek，新 Compose 播放器（`ExoPlayerBackend`）暂不受此项控制 |
 
 ### 各功能要点
 
@@ -71,7 +71,7 @@ requests! If you have a larger feature in mind please open an issue so we can di
 
 **音轨记忆与音轨优选**：`util/playback/AudioTrackSelector.kt` 按「语言+编码+声道」签名记录，键分 `i:<itemId>` 与 `s:<seriesId>`，仅用户手动选轨时写入，上限 200 条，存 `UserPreferences.audioTrackMemory`。`chooseDefaultAudioIndex()` 先查记忆再按策略打分（`PREFER_NO_TRANSCODE` / `PREFER_SURROUND` / `FOLLOW_DEVICE`）。`PlaybackController.setDefaultAudioIndex()` 接入该结果；注意 `onPlaybackStart()` 仅在 `eligibleAudioTrack < 0` 时才回退服务端默认，否则打分会被默认音轨顶掉。若某部剧被手动选轨「锁」住，再手动选回想要的音轨即可覆盖记忆。
 
-**直连播放拖动对齐关键帧（0.21.12）**：`VideoManager.java` 在 `setMediaStreamInfo()` 记录 `useKeyframeSeek = (streamInfo.getPlayMethod() == PlayMethod.DIRECT_PLAY)`，`seekTo()` 前设置 `SeekParameters.CLOSEST_SYNC`（DirectPlay）或 `SeekParameters.EXACT`（其他）。背景：部分 4K HEVC 10bit 60fps 片源（如《两京十五日》S01E02，HEVC Main10 L5.1、IDR_N_LP、3 音轨）在 RK3566 盒子上直连播放从头到尾正常，但拖动/快进后停在最后一帧转圈；本地直连同样复现，转码后正常，排除 STRM/网络/服务端。代价：拖动位置会对齐到最近关键帧，GOP 较长时偏差约 2～3 秒，不影响正常观看。
+**直连播放拖动对齐关键帧（0.21.12）**：默认播放器 `VideoManager.java` 在 `setMediaStreamInfo()` 记录 `useKeyframeSeek = (streamInfo.getPlayMethod() == PlayMethod.DIRECT_PLAY)`，`seekTo()` 前设置 `SeekParameters.CLOSEST_SYNC`（DirectPlay）或 `SeekParameters.EXACT`（其他）。背景：部分 4K HEVC 10bit 60fps 片源（如《两京十五日》S01E02，HEVC Main10 L5.1、IDR_N_LP、3 音轨）在 RK3566 盒子上直连播放从头到尾正常，但拖动/快进后停在最后一帧转圈；本地直连同样复现，转码后正常，排除 STRM/网络/服务端。代价：拖动位置会对齐到最近关键帧，GOP 较长时偏差约 2～3 秒，不影响正常观看。注意：此改动位于 `CustomPlaybackOverlayFragment` 使用的 `VideoManager`，走 `PlaybackManager`/`ExoPlayerBackend` 的新 Compose 播放器不在此路径内。
 
 ### 主要改动文件
 
@@ -107,23 +107,27 @@ requests! If you have a larger feature in mind please open an issue so we can di
 | `0.21.9`～`0.21.11` | 音轨记忆与音轨优选；0.21.11 修复服务端默认音轨覆盖打分结果 |
 | `0.21.10` | 发版改为 push `custom-v*` 标签触发 |
 | `0.21.12` | 直连播放拖动对齐关键帧（`SeekParameters.CLOSEST_SYNC`） |
+| `0.21.13` | 同步上游 master 至 `9e7622f`（2026-12-29，129 个上游提交：新播放器倍速控制、章节边界与进度条吸附优化、视频队列起始索引与暂停进度刷新修复、多语言翻译等）；适配新版 `PlayerSeekbar` 并保留自动续播定制；手动 Run workflow 支持留空自动递增版本号 |
 
-下一版从 `0.21.13` 起；若上游已发布更高正式版，则取不低于上游的版本号。`versionCode` 由 `buildSrc` 按 `MA.MI.PA.PR` 自动计算。
+下一版从 `0.21.14` 起；若上游已发布更高正式版，则取不低于上游的版本号。`versionCode` 由 `buildSrc` 按 `MA.MI.PA.PR` 自动计算。
 
 ### 构建与发版
 
-**推荐：push 标签自动发版**（版本号唯一来源是标签）：
+**推荐：push 标签自动发版**（版本号唯一来源是标签，普通 push `master` 不发正式版，避免历史里每次合并都产生 Release）：
 
 ```bash
 git commit -am "说明"
 git push origin master
-git tag custom-v0.21.13
-git push origin custom-v0.21.13
+git tag -a custom-v0.21.14 -m "custom-v0.21.14"
+git push origin custom-v0.21.14
 ```
 
-工作流 `App / Build Release APK` 会：检查定制补丁 marker 是否仍在源码中（防止同步上游时丢失提交）→ 构建 `arm64-v8a` release → CI 内签名 → `apksigner verify` 验签 → 上传产物并自动发布同名 `custom-v<version>` GitHub Release，APK 作为附件（同版本重复构建会更新附件）。
+工作流 `App / Build Release APK` 会：检查全部定制补丁 marker 是否仍在源码中（防止同步上游时丢失提交）→ 构建 `arm64-v8a` release → CI 内签名 → `apksigner verify` 验签 → 上传产物并自动发布同名 `custom-v<version>` GitHub Release，APK 作为附件。请勿复用已发布的标签号，升版本请递增最后一位。
 
-**手动触发**：Actions → App / Build Release APK → Run workflow，`version` 为必填项（例如 `0.21.13`）。
+**手动触发（自动发版）**：Actions → App / Build Release APK → Run workflow：
+
+- `version` 留空：自动读取远端最大的 `custom-vX.Y.Z` 标签并递增补丁位（如 `0.21.13` → `0.21.14`），构建验签通过后由 Action 自动创建对应标签和 GitHub Release。
+- 填入指定版本（如 `0.21.14`）：按指定版本构建并自动发布同名 Release（同名标签已存在时复用该标签并覆盖同名 APK 附件）。
 
 **本地构建**：
 

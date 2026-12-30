@@ -7,9 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to build, for example 0.21.10 (required for manual runs)"
+        description: "Version to build (leave blank to auto-increment the latest custom-vX.Y.Z tag)"
         type: string
-        required: true
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -41,10 +42,26 @@ jobs:
             VERSION="${VERSION#custom-v}"
           else
             VERSION="${{ inputs.version }}"
+            if [ -z "$VERSION" ]; then
+              LAST_VERSION=$(
+                git ls-remote --tags origin 'refs/tags/custom-v*' |
+                  cut -f2 |
+                  sed 's|refs/tags/custom-v||; s|\^{}$||' |
+                  { grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true; } |
+                  sort -uV |
+                  tail -n1
+              )
+              if [ -z "$LAST_VERSION" ]; then
+                VERSION="0.21.13"
+              else
+                IFS=. read -r MAJOR MINOR PATCH <<< "$LAST_VERSION"
+                VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))"
+              fi
+            fi
           fi
 
-          if [ -z "$VERSION" ]; then
-            echo "ERROR: no version given, push a custom-vX.Y.Z tag or set inputs.version"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "ERROR: invalid version '$VERSION', expected X.Y.Z"
             exit 1
           fi
 
@@ -76,6 +93,18 @@ jobs:
           grep -q 'chooseDefaultAudioIndex' \
             app/src/main/java/org/jellyfin/androidtv/util/playback/AudioTrackSelector.kt \
             || { echo "ERROR: audio track selector missing"; exit 1; }
+          grep -q 'pref_max_video_resolution' \
+            app/src/main/java/org/jellyfin/androidtv/preference/UserPreferences.kt \
+            || { echo "ERROR: max video resolution preference missing"; exit 1; }
+          grep -q 'applyResolutionLimit' \
+            app/src/main/java/org/jellyfin/androidtv/ui/playback/PlaybackManager.kt \
+            || { echo "ERROR: resolution limit logic missing"; exit 1; }
+          grep -q 'scheduleResume' \
+            app/src/main/java/org/jellyfin/androidtv/ui/player/base/PlayerSeekbar.kt \
+            || { echo "ERROR: Compose seek auto-resume logic missing"; exit 1; }
+          grep -q 'SeekParameters.CLOSEST_SYNC' \
+            app/src/main/java/org/jellyfin/androidtv/ui/playback/VideoManager.java \
+            || { echo "ERROR: direct-play keyframe seek logic missing"; exit 1; }
           echo "Custom patches verified"
       - name: Decode signing keystore
         env:
@@ -124,7 +153,7 @@ jobs:
           tag_name: custom-v${{ steps.version.outputs.value }}
           name: Jellyfin TV 自定义版 ${{ steps.version.outputs.value }}
           body: |
-            Jellyfin for Android TV 自定义构建，包含「播放时常显时钟」功能。
+            Jellyfin for Android TV 自定义构建（arm64-v8a，CI 内签名，已自动发布 Release）。
 
             - 功能入口 1：设置 → 自定义 → 显示时钟 → 播放时常显时钟
             - 功能入口 2：设置 → 播放 → 播放时常显进度条
@@ -133,8 +162,10 @@ jobs:
               仅对**需要转码**的片源生效；能直连的片源保持原分辨率，播放中也可在画质菜单里临时切换
             - 功能入口 5：设置 → 播放 → 音轨优选策略（优先不转码 / 优先多声道 / 跟随设备音频设置）
               手动选择过的音轨会被记住，同一部剧的后续集数自动沿用同一条音轨
+            - 默认播放器增强：DirectPlay 拖动自动对齐最近关键帧（`SeekParameters.CLOSEST_SYNC`），缓解部分 4K HEVC 片源硬解 seek 卡死
+            - 本次基线：已同步上游 master（含新播放器倍速、章节边界 seek、进度条吸附与多项播放修复）
             - 架构：arm64-v8a（64 位），已签名，可直接安装
-            - 代码基线：本仓库 master（${{ github.sha }}），含定制提交
+            - 构建提交：${{ github.sha }}
 
             安装说明：
 
