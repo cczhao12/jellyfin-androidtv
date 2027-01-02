@@ -44,9 +44,9 @@ requests! If you have a larger feature in mind please open an issue so we can di
 
 ## 个人定制说明（本 fork）
 
-本仓库是 [jellyfin/jellyfin-androidtv](https://github.com/jellyfin/jellyfin-androidtv) 的个人定制分支，当前基线为上游 `master` 的 `9e7622f`（2026-12-29，上游最新正式版为 `v0.20.3`）。定制改动全部在 `master` 上，Release 以 `custom-vX.Y.Z` 标签发布，APK 为 `arm64-v8a` 单架构、CI 内签名，同签名可直接覆盖安装。
+本仓库是 [jellyfin/jellyfin-androidtv](https://github.com/jellyfin/jellyfin-androidtv) 的个人定制分支，当前基线为上游 `master` 的 `e68c8f8`（2027-01-01，上游最新正式版为 `v0.20.3`）。定制改动全部在 `master` 上，Release 以 `custom-vX.Y.Z` 标签发布，APK 为 `arm64-v8a` 单架构、CI 内签名，同签名可直接覆盖安装。
 
-> 当前版本：`custom-v0.21.13`
+> 当前版本：`custom-v0.21.14`
 
 ### 定制功能一览
 
@@ -108,8 +108,9 @@ requests! If you have a larger feature in mind please open an issue so we can di
 | `0.21.10` | 发版改为 push `custom-v*` 标签触发 |
 | `0.21.12` | 直连播放拖动对齐关键帧（`SeekParameters.CLOSEST_SYNC`） |
 | `0.21.13` | 同步上游 master 至 `9e7622f`（2026-12-29，129 个上游提交：新播放器倍速控制、章节边界与进度条吸附优化、视频队列起始索引与暂停进度刷新修复、多语言翻译等）；适配新版 `PlayerSeekbar` 并保留自动续播定制；手动 Run workflow 支持留空自动递增版本号 |
+| `0.21.14` | 同步上游 master 至 `e68c8f8`（2027-01-01，19 个上游提交：媒体片段跳过体系（片头/片尾/预告/回顾/广告可设不处理/自动跳过/询问跳过，新播放器右下角「跳过」提示 8 秒自动隐藏，默认片头/片尾询问跳过）、缓冲状态跟踪（缓冲期间进度不再推进、Media Session 上报缓冲态、播放起点上报推迟到首次缓冲完成）、倍速菜单改用新 PopoverMenu、PlayPauseButton 焦点修复等）；融合 `VideoPlayerOverlay.kt` 冲突并保留常驻时钟/进度条定制 |
 
-下一版从 `0.21.14` 起；若上游已发布更高正式版，则取不低于上游的版本号。`versionCode` 由 `buildSrc` 按 `MA.MI.PA.PR` 自动计算。
+下一版从 `0.21.15` 起；若上游已发布更高正式版，则取不低于上游的版本号。`versionCode` 由 `buildSrc` 按 `MA.MI.PA.PR` 自动计算。
 
 ### 构建与发版
 
