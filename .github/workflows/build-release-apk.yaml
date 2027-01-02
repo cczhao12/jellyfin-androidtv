@@ -99,6 +99,12 @@ jobs:
           grep -q 'applyResolutionLimit' \
             app/src/main/java/org/jellyfin/androidtv/ui/playback/PlaybackManager.kt \
             || { echo "ERROR: resolution limit logic missing"; exit 1; }
+          grep -q 'applyRemoteSourceBitrateLimit' \
+            app/src/main/java/org/jellyfin/androidtv/ui/playback/PlaybackManager.kt \
+            || { echo "ERROR: remote source bitrate limit logic missing"; exit 1; }
+          grep -q 'bitrate_mbit_decimal' \
+            app/src/main/java/org/jellyfin/androidtv/constant/QualityProfiles.kt \
+            || { echo "ERROR: quality presets missing"; exit 1; }
           grep -q 'scheduleResume' \
             app/src/main/java/org/jellyfin/androidtv/ui/player/base/PlayerSeekbar.kt \
             || { echo "ERROR: Compose seek auto-resume logic missing"; exit 1; }

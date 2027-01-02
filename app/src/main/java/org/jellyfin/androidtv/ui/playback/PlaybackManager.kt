@@ -11,13 +11,41 @@ import org.jellyfin.androidtv.data.compat.VideoOptions
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.preference.constant.MaxVideoResolution
 import org.jellyfin.androidtv.util.apiclient.Response
+import org.jellyfin.androidtv.util.sdk.compat.getVideoStream
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.hlsSegmentApi
 import org.jellyfin.sdk.api.client.extensions.mediaInfoApi
 import org.jellyfin.sdk.api.client.extensions.videosApi
+import org.jellyfin.sdk.model.api.MediaSourceInfo
 import org.jellyfin.sdk.model.api.PlayMethod
 import org.jellyfin.sdk.model.api.PlaybackInfoDto
 import org.jellyfin.sdk.model.api.PlaybackInfoResponse
+
+private fun String.replaceQueryParameter(name: String, value: String): String {
+	val separatorIndex = indexOf('?')
+	val path = if (separatorIndex == -1) this else substring(0, separatorIndex)
+	val query = if (separatorIndex == -1) "" else substring(separatorIndex + 1)
+
+	val parameters = query
+		.split('&')
+		.filter { it.isNotEmpty() }
+		.filterNot { it.substringBefore('=').equals(name, ignoreCase = true) }
+		.toMutableList()
+
+	parameters += "$name=$value"
+
+	return "$path?${parameters.joinToString("&")}"
+}
+
+private fun String.queryParameterValue(name: String): String? {
+	val separatorIndex = indexOf('?')
+	if (separatorIndex == -1) return null
+
+	return substring(separatorIndex + 1)
+		.split('&')
+		.firstOrNull { it.substringBefore('=').equals(name, ignoreCase = true) }
+		?.substringAfter('=', "")
+}
 
 /**
  * Apply the user selected resolution limit to a transcoding url.
@@ -33,23 +61,35 @@ private fun String.applyResolutionLimit(maxVideoResolution: MaxVideoResolution):
 	val maxWidth = maxVideoResolution.width ?: return this
 	val maxHeight = maxVideoResolution.height ?: return this
 
-	val separatorIndex = indexOf('?')
-	val path = if (separatorIndex == -1) this else substring(0, separatorIndex)
-	val query = if (separatorIndex == -1) "" else substring(separatorIndex + 1)
+	return replaceQueryParameter("MaxWidth", maxWidth.toString())
+		.replaceQueryParameter("MaxHeight", maxHeight.toString())
+}
 
-	val parameters = query
-		.split('&')
-		.filter { it.isNotEmpty() }
-		.filterNot {
-			val name = it.substringBefore('=')
-			name.equals("MaxWidth", ignoreCase = true) || name.equals("MaxHeight", ignoreCase = true)
-		}
-		.toMutableList()
+/**
+ * Cap the transcoded video bitrate of remote (STRM) sources at the source bitrate.
+ *
+ * The server ignores the requested streaming bitrate when deciding whether a remote item needs
+ * transcoding, but it still uses that value as the transcoding target once transcoding is already
+ * triggered. Leaving it at the preset value lets the server encode above the source bitrate (codec
+ * and bit depth conversions even scale it up) and lets ResolutionNormalizer shrink the selected
+ * resolution when the requested bitrate is low. Setting the request to the source video bitrate
+ * keeps the output bitrate at (never above) the source bitrate and makes the server keep the
+ * requested MaxWidth/MaxHeight instead of downscaling them by its bitrate/resolution buckets.
+ *
+ * Falls back to the container bitrate minus the target audio bitrate when the video stream bitrate
+ * is unknown, and leaves the server generated value untouched when neither is available.
+ */
+private fun String.applyRemoteSourceBitrateLimit(source: MediaSourceInfo): String {
+	if (!source.isRemote) return this
 
-	parameters += "MaxWidth=$maxWidth"
-	parameters += "MaxHeight=$maxHeight"
+	val videoBitrate = source.getVideoStream()?.bitRate?.takeIf { it > 0 }
+		?: source.bitrate?.takeIf { it > 0 }?.let { totalBitrate ->
+			val audioBitrate = queryParameterValue("AudioBitrate")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+			totalBitrate - audioBitrate
+		}?.takeIf { it > 0 }
+		?: return this
 
-	return "$path?${parameters.joinToString("&")}"
+	return replaceQueryParameter("VideoBitrate", videoBitrate.coerceAtLeast(64_000).toString())
 }
 
 private fun createStreamInfo(
@@ -93,6 +133,7 @@ private fun createStreamInfo(
 		mediaUrl = api
 			.createUrl(requireNotNull(source.transcodingUrl), ignorePathParameters = true)
 			.applyResolutionLimit(maxVideoResolution)
+			.applyRemoteSourceBitrateLimit(source)
 	}
 }
 

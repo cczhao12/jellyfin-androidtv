@@ -2,6 +2,8 @@ package org.jellyfin.androidtv.preference
 
 import android.content.Context
 import androidx.preference.PreferenceManager
+import org.jellyfin.androidtv.constant.DEFAULT_QUALITY_OPTION
+import org.jellyfin.androidtv.constant.isSupportedQualityOption
 import org.jellyfin.androidtv.preference.constant.AVCLevel
 import org.jellyfin.androidtv.preference.constant.AppTheme
 import org.jellyfin.androidtv.preference.constant.AudioBehavior
@@ -56,7 +58,7 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		/**
 		 * Maximum bitrate in megabit for playback.
 		 */
-		var maxBitrate = stringPreference("pref_max_bitrate", "100")
+		var maxBitrate = stringPreference("pref_max_bitrate", DEFAULT_QUALITY_OPTION)
 
 		/**
 		 * Maximum video resolution reported to the server. When it is lower than the source
@@ -396,6 +398,14 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 					"backdrop_behavior",
 					if (backdropEnabled) BackdropBehavior.BACKDROP_WITH_BLUR.name else BackdropBehavior.DISABLED.name
 				)
+			}
+
+			// custom fork 0.21.15: bitrate presets changed to 40/20/10/7.5/5/2.5, migrate old values (e.g. "100")
+			migration(toVersion = 10) {
+				val current = it.getString("pref_max_bitrate", null)
+				if (current != null && !isSupportedQualityOption(current)) {
+					putString("pref_max_bitrate", DEFAULT_QUALITY_OPTION)
+				}
 			}
 		}
 	}

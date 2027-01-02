@@ -3,6 +3,8 @@ package org.jellyfin.androidtv.util.profile
 import android.content.Context
 import androidx.media3.common.MimeTypes
 import org.jellyfin.androidtv.constant.Codec
+import org.jellyfin.androidtv.constant.DEFAULT_QUALITY_OPTION
+import org.jellyfin.androidtv.constant.isSupportedQualityOption
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.preference.constant.AudioBehavior
 import org.jellyfin.androidtv.preference.constant.BitstreamAudioFormat
@@ -81,10 +83,12 @@ private val doviRangeTypes = setOf(
 )
 
 private fun UserPreferences.getMaxBitrate(): Int {
-	var maxBitrate = this[UserPreferences.maxBitrate].toFloatOrNull()
+	val storedValue = this[UserPreferences.maxBitrate]
 
-	// The value "0" was used in an older release, make sure we prevent that from being used to avoid video not playing
-	if (maxBitrate == null || maxBitrate < 0.01f) maxBitrate = UserPreferences.maxBitrate.defaultValue.toFloat()
+	// Values from older preset lists (like "100" or "0") fall back to the default preset so the
+	// device profile always matches what the settings screens and the quality menu show.
+	var maxBitrate = storedValue.takeIf { isSupportedQualityOption(it) }?.toFloatOrNull()
+	if (maxBitrate == null || maxBitrate < 0.01f) maxBitrate = DEFAULT_QUALITY_OPTION.toFloat()
 
 	// Convert megabit to bit
 	return (maxBitrate * 1_000_000).roundToInt()

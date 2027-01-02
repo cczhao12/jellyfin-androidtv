@@ -3,27 +3,31 @@ package org.jellyfin.androidtv.constant
 import android.content.Context
 import org.jellyfin.androidtv.R
 
+/** Default quality option (in megabit per second), also used when an older stored value is not a preset anymore. */
+const val DEFAULT_QUALITY_OPTION = "40"
+
+// Ordered presets shown in the quality menu and the max bitrate setting.
+val qualityOptionValues: List<String> = listOf("40", "20", "10", "7.5", "5", "2.5")
+
 @Suppress("MagicNumber")
-// Trimmed to the values that actually change behaviour: anything above the source bitrate
-// means "no limit", so a long list of high presets is just noise on a local network.
-private val qualityOptions = setOf(
-	100.0, // 不限制（直连上限），也是默认值
-	40.0, // 4K 原盘
-	20.0, // 4K 常规 / 高码率 1080p
-	10.0, // 1080p 高画质
-	5.0, // 1080p 常规
-	2.0 // 弱网兜底
+private val qualityOptions: Map<String, Double> = linkedMapOf(
+	"40" to 40.0,
+	"20" to 20.0,
+	"10" to 10.0,
+	"7.5" to 7.5,
+	"5" to 5.0,
+	"2.5" to 2.5,
 )
+
+fun isSupportedQualityOption(value: String?): Boolean = value != null && value in qualityOptionValues
 
 @Suppress("MagicNumber")
 fun getQualityProfiles(
 	context: Context
-): Map<String, String> = qualityOptions.associate {
-	val value = when {
-		it >= 1.0 -> context.getString(R.string.bitrate_mbit, it)
-		else -> context.getString(R.string.bitrate_kbit, it * 1000.0)
+): Map<String, String> = qualityOptions.mapValues { (_, bitrate) ->
+	when {
+		// Whole values keep the existing string (also used by PlaybackInfoOverlay to extract the unit).
+		bitrate % 1.0 == 0.0 -> context.getString(R.string.bitrate_mbit, bitrate)
+		else -> context.getString(R.string.bitrate_mbit_decimal, bitrate)
 	}
-
-	it.toString().removeSuffix(".0") to value
 }
-
