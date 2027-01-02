@@ -38,6 +38,9 @@ fun SettingsPlaybackMaxResolutionScreen() {
 				headingContent = { Text(stringResource(option.nameRes)) },
 				trailingContent = { RadioButton(checked = maxVideoResolution == option) },
 				onClick = {
+					// Persist before navigating back: the deferred rememberPreference write can be
+					// skipped when this screen leaves composition immediately after router.back().
+					userPreferences[UserPreferences.maxVideoResolution] = option
 					maxVideoResolution = option
 					router.back()
 				},

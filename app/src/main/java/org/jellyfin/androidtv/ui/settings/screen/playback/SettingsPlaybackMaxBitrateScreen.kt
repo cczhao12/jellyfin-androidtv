@@ -42,6 +42,9 @@ fun SettingsPlaybackMaxBitrateScreen() {
 				headingContent = { Text(label) },
 				trailingContent = { RadioButton(checked = maxBitrate == value) },
 				onClick = {
+					// Persist before navigating back: the deferred rememberPreference write can be
+					// skipped when this screen leaves composition immediately after router.back().
+					userPreferences[UserPreferences.maxBitrate] = value
 					maxBitrate = value
 					router.back()
 				},

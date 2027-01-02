@@ -46,7 +46,7 @@ requests! If you have a larger feature in mind please open an issue so we can di
 
 本仓库是 [jellyfin/jellyfin-androidtv](https://github.com/jellyfin/jellyfin-androidtv) 的个人定制分支，当前基线为上游 `master` 的 `e68c8f8`（2027-01-01，上游最新正式版为 `v0.20.3`）。定制改动全部在 `master` 上，Release 以 `custom-vX.Y.Z` 标签发布，APK 为 `arm64-v8a` 单架构、CI 内签名，同签名可直接覆盖安装。
 
-> 当前版本：`custom-v0.21.16`
+> 当前版本：`custom-v0.21.17`
 
 ### 定制功能一览
 
@@ -113,8 +113,9 @@ requests! If you have a larger feature in mind please open an issue so we can di
 | `0.21.14` | 同步上游 master 至 `e68c8f8`（2027-01-01，19 个上游提交：媒体片段跳过体系（片头/片尾/预告/回顾/广告可设不处理/自动跳过/询问跳过，新播放器右下角「跳过」提示 8 秒自动隐藏，默认片头/片尾询问跳过）、缓冲状态跟踪（缓冲期间进度不再推进、Media Session 上报缓冲态、播放起点上报推迟到首次缓冲完成）、倍速菜单改用新 PopoverMenu、PlayPauseButton 焦点修复等）；融合 `VideoPlayerOverlay.kt` 冲突并保留常驻时钟/进度条定制 |
 | `0.21.15` | STRM 转码策略：转码已触发时把远程源转码 URL 的 `VideoBitrate` 设为源视频码率（缺失时用总码率−目标音频码率），保证输出码率不高于源码率且服务端保留所选分辨率；码率档位改为 40/20/10/7.5/5/2.5 Mbps（默认 40，旧值 `100` 迁移到 40，小数档位显示适配） |
 | `0.21.16` | 修正 STRM 转码码率：转码 URL 的 `VideoBitrate` 改为取 `min(源视频码率, 当前码率档位请求值)`，输出码率同时不超过源码率与播放器选定码率档位 |
+| `0.21.17` | 设置页的码率档位与转码分辨率上限改为点击后立即写入偏好再返回，避免依赖延迟的 `rememberPreference` 写入导致默认设置未保存、开机播放未按默认档位/分辨率生效 |
 
-下一版从 `0.21.17` 起；若上游已发布更高正式版，则取不低于上游的版本号。`versionCode` 由 `buildSrc` 按 `MA.MI.PA.PR` 自动计算。
+下一版从 `0.21.18` 起；若上游已发布更高正式版，则取不低于上游的版本号。`versionCode` 由 `buildSrc` 按 `MA.MI.PA.PR` 自动计算。
 
 ### 构建与发版
 
