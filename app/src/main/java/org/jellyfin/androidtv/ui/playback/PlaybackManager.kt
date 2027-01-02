@@ -66,15 +66,14 @@ private fun String.applyResolutionLimit(maxVideoResolution: MaxVideoResolution):
 }
 
 /**
- * Cap the transcoded video bitrate of remote (STRM) sources at the source bitrate.
+ * Cap the transcoded video bitrate of remote (STRM) sources.
  *
  * The server ignores the requested streaming bitrate when deciding whether a remote item needs
  * transcoding, but it still uses that value as the transcoding target once transcoding is already
  * triggered. Leaving it at the preset value lets the server encode above the source bitrate (codec
  * and bit depth conversions even scale it up) and lets ResolutionNormalizer shrink the selected
- * resolution when the requested bitrate is low. Setting the request to the source video bitrate
- * keeps the output bitrate at (never above) the source bitrate and makes the server keep the
- * requested MaxWidth/MaxHeight instead of downscaling them by its bitrate/resolution buckets.
+ * resolution when the requested bitrate is low. The output bitrate is therefore capped at the
+ * lower of the source bitrate and the bitrate requested by the currently selected quality preset.
  *
  * Falls back to the container bitrate minus the target audio bitrate when the video stream bitrate
  * is unknown, and leaves the server generated value untouched when neither is available.
@@ -82,13 +81,16 @@ private fun String.applyResolutionLimit(maxVideoResolution: MaxVideoResolution):
 private fun String.applyRemoteSourceBitrateLimit(source: MediaSourceInfo): String {
 	if (!source.isRemote) return this
 
-	val videoBitrate = source.getVideoStream()?.bitRate?.takeIf { it > 0 }
+	val requestedVideoBitrate = queryParameterValue("VideoBitrate")?.toIntOrNull()?.takeIf { it > 0 }
+	val sourceVideoBitrate = source.getVideoStream()?.bitRate?.takeIf { it > 0 }
 		?: source.bitrate?.takeIf { it > 0 }?.let { totalBitrate ->
 			val audioBitrate = queryParameterValue("AudioBitrate")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
 			totalBitrate - audioBitrate
 		}?.takeIf { it > 0 }
 		?: return this
 
+	// Cap at both the source bitrate and the bitrate requested by the currently selected quality.
+	val videoBitrate = requestedVideoBitrate?.let { minOf(it, sourceVideoBitrate) } ?: sourceVideoBitrate
 	return replaceQueryParameter("VideoBitrate", videoBitrate.coerceAtLeast(64_000).toString())
 }
 

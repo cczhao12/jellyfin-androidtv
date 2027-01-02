@@ -46,7 +46,7 @@ requests! If you have a larger feature in mind please open an issue so we can di
 
 本仓库是 [jellyfin/jellyfin-androidtv](https://github.com/jellyfin/jellyfin-androidtv) 的个人定制分支，当前基线为上游 `master` 的 `e68c8f8`（2027-01-01，上游最新正式版为 `v0.20.3`）。定制改动全部在 `master` 上，Release 以 `custom-vX.Y.Z` 标签发布，APK 为 `arm64-v8a` 单架构、CI 内签名，同签名可直接覆盖安装。
 
-> 当前版本：`custom-v0.21.15`
+> 当前版本：`custom-v0.21.16`
 
 ### 定制功能一览
 
@@ -55,7 +55,7 @@ requests! If you have a larger feature in mind please open an issue so we can di
 | 播放时常显时钟 | 设置 → 自定义 → 显示时钟 → 播放时常显时钟 | 关 | 时钟独立于控制条常驻右上角；「显示时钟」设为「从不」或「仅在浏览时」时不生效；两套播放器均已适配 |
 | 播放时常显进度条 | 设置 → 播放 → 播放时常显进度条 | 关 | 屏幕最底边 3dp 细进度条，不受控制条显隐影响；两套播放器均已适配 |
 | 拖动进度条后确认播放 | 设置 → 播放 → 拖动进度条后确认播放 | 开 | 关闭后，播放状态下拖动停止约 1 秒自动跳到新位置续播；暂停状态下仍保持暂停，需确认键；两套播放器均已适配 |
-| 转码输出分辨率与 STRM 转码码率 | 设置 → 播放 → 转码输出分辨率上限（第 4 项）；播放中控制条独立「分辨率上限」按钮；码率档位在设置/播放中画质菜单 | 自动 / 源码率 | 转码时重写服务端转码 URL 的 `MaxWidth/MaxHeight` 为选定分辨率；STRM 等远程源另外把 `VideoBitrate` 设为源视频码率（缺失时用文件总码率 − 目标音频码率，都缺失则不改），使服务端输出码率不高于源码率且不因码率桶压低所选分辨率；直连播放与 DirectStream 一律不动；码率档位为 40/20/10/7.5/5/2.5 Mbps（默认 40） |
+| 转码输出分辨率与 STRM 转码码率 | 设置 → 播放 → 转码输出分辨率上限（第 4 项）；播放中控制条独立「分辨率上限」按钮；码率档位在设置/播放中画质菜单 | 自动 / 源码率与档位取低 | 转码时重写服务端转码 URL 的 `MaxWidth/MaxHeight` 为选定分辨率；STRM 等远程源另外把 `VideoBitrate` 上限设为 `min(源视频码率, 当前码率档位请求值)`（源码率缺失时用文件总码率 − 目标音频码率估算，都缺失则不改）；直连播放与 DirectStream 一律不动；码率档位为 40/20/10/7.5/5/2.5 Mbps（默认 40） |
 | 音轨记忆与音轨优选 | 设置 → 播放 → 音轨优选策略 | 优先不转码 | 手动选轨按条目/剧集记忆；默认优先选择不需要转码的音轨（AAC > AC3 > MP3 > EAC3 > OPUS > FLAC > 其它 > DTS > TrueHD，≤2 声道加分） |
 | 直连播放拖动对齐关键帧 | 无开关，自动生效 | 开 | 仅默认播放器（`VideoManager`）DirectPlay 生效；拖动时跳到最近的关键帧，避免部分 4K HEVC 片源在 RK3566 等硬解设备上直连 seek 卡死；转码/DirectStream 仍为精确 seek，新 Compose 播放器（`ExoPlayerBackend`）暂不受此项控制 |
 
@@ -69,7 +69,7 @@ requests! If you have a larger feature in mind please open an issue so we can di
 
 **转码输出分辨率上限**：偏好 `pref_max_video_resolution`（AUTO/4K/1440p/1080p/720p）。`PlaybackManager.createStreamInfo()` 只对 `TRANSCODE` 分支调用 `applyResolutionLimit()`，**替换**转码 URL 里已有的 `MaxWidth/MaxHeight`（服务端只认第一个同名参数，追加无效）。不要在 `DeviceProfile` 里给宽高封顶，否则会把本来能直连的 4K 也判定为不支持。不要用 `PopupMenu.addSubMenu()` 做子菜单（Leanback 会把右键当快进）。
 
-**STRM 转码码率与分辨率（0.21.15）**：服务端对远程源（`IsRemote`）不按码率/分辨率触发转码，但转码已触发时会用请求码率作编码目标，并在 `ResolutionNormalizer` 里按码率桶把 `MaxWidth` 往下压。`applyRemoteSourceBitrateLimit()` 只对 `TRANSCODE` 且 `source.isRemote` 生效：优先取视频流 `bitRate`，缺失时取 `mediaSource.bitrate − URL 里的 AudioBitrate`，两者都缺则不改；把转码 URL 的 `VideoBitrate` 替换为该值（不低于 64k）。请求码率等于源码率时服务端输出目标码率恒等于源码率、且走“不降分辨率”分支保留所选 `MaxWidth/MaxHeight`。码率档位仅影响本地/非远程源（以及画质菜单展示），列表与默认值见 `QualityProfiles.kt`（40/20/10/7.5/5/2.5，默认 40）；旧存储值（如 `100`）由 `UserPreferences` 迁移 `toVersion = 10` 归到 40，`getMaxBitrate()` 对非法值也兜底到默认值。
+**STRM 转码码率与分辨率（0.21.16）**：服务端对远程源（`IsRemote`）不按码率/分辨率触发转码，但转码已触发时会用请求码率作编码目标，并在 `ResolutionNormalizer` 里按码率桶把 `MaxWidth` 往下压。`applyRemoteSourceBitrateLimit()` 只对 `TRANSCODE` 且 `source.isRemote` 生效：取 `min(URL 现有 VideoBitrate, 源码率估算)` 作为 `VideoBitrate` 上限（不低于 64k），其中源码率估算优先取视频流 `bitRate`，缺失时取 `mediaSource.bitrate − URL 里的 AudioBitrate`，两者都缺则不改。这样输出码率既不超过源码率，也不超过当前播放器选择的码率档位；当档位 ≥ 源码率时请求码率等于源码率，服务端走“不降分辨率”分支保留所选 `MaxWidth/MaxHeight`，档位低于源码率时按档位限制码率（服务端可能按码率桶再压所选分辨率）。码率档位列表与默认值见 `QualityProfiles.kt`（40/20/10/7.5/5/2.5，默认 40）；旧存储值（如 `100`）由 `UserPreferences` 迁移 `toVersion = 10` 归到 40，`getMaxBitrate()` 对非法值也兜底到默认值。
 
 **音轨记忆与音轨优选**：`util/playback/AudioTrackSelector.kt` 按「语言+编码+声道」签名记录，键分 `i:<itemId>` 与 `s:<seriesId>`，仅用户手动选轨时写入，上限 200 条，存 `UserPreferences.audioTrackMemory`。`chooseDefaultAudioIndex()` 先查记忆再按策略打分（`PREFER_NO_TRANSCODE` / `PREFER_SURROUND` / `FOLLOW_DEVICE`）。`PlaybackController.setDefaultAudioIndex()` 接入该结果；注意 `onPlaybackStart()` 仅在 `eligibleAudioTrack < 0` 时才回退服务端默认，否则打分会被默认音轨顶掉。若某部剧被手动选轨「锁」住，再手动选回想要的音轨即可覆盖记忆。
 
@@ -112,8 +112,9 @@ requests! If you have a larger feature in mind please open an issue so we can di
 | `0.21.13` | 同步上游 master 至 `9e7622f`（2026-12-29，129 个上游提交：新播放器倍速控制、章节边界与进度条吸附优化、视频队列起始索引与暂停进度刷新修复、多语言翻译等）；适配新版 `PlayerSeekbar` 并保留自动续播定制；手动 Run workflow 支持留空自动递增版本号 |
 | `0.21.14` | 同步上游 master 至 `e68c8f8`（2027-01-01，19 个上游提交：媒体片段跳过体系（片头/片尾/预告/回顾/广告可设不处理/自动跳过/询问跳过，新播放器右下角「跳过」提示 8 秒自动隐藏，默认片头/片尾询问跳过）、缓冲状态跟踪（缓冲期间进度不再推进、Media Session 上报缓冲态、播放起点上报推迟到首次缓冲完成）、倍速菜单改用新 PopoverMenu、PlayPauseButton 焦点修复等）；融合 `VideoPlayerOverlay.kt` 冲突并保留常驻时钟/进度条定制 |
 | `0.21.15` | STRM 转码策略：转码已触发时把远程源转码 URL 的 `VideoBitrate` 设为源视频码率（缺失时用总码率−目标音频码率），保证输出码率不高于源码率且服务端保留所选分辨率；码率档位改为 40/20/10/7.5/5/2.5 Mbps（默认 40，旧值 `100` 迁移到 40，小数档位显示适配） |
+| `0.21.16` | 修正 STRM 转码码率：转码 URL 的 `VideoBitrate` 改为取 `min(源视频码率, 当前码率档位请求值)`，输出码率同时不超过源码率与播放器选定码率档位 |
 
-下一版从 `0.21.16` 起；若上游已发布更高正式版，则取不低于上游的版本号。`versionCode` 由 `buildSrc` 按 `MA.MI.PA.PR` 自动计算。
+下一版从 `0.21.17` 起；若上游已发布更高正式版，则取不低于上游的版本号。`versionCode` 由 `buildSrc` 按 `MA.MI.PA.PR` 自动计算。
 
 ### 构建与发版
 
