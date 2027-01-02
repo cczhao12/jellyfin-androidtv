@@ -111,6 +111,12 @@ jobs:
           grep -q 'SeekParameters.CLOSEST_SYNC' \
             app/src/main/java/org/jellyfin/androidtv/ui/playback/VideoManager.java \
             || { echo "ERROR: direct-play keyframe seek logic missing"; exit 1; }
+          grep -q 'selectInitialSubtitle' \
+            app/src/main/java/org/jellyfin/androidtv/ui/playback/SubtitleSelection.kt \
+            || { echo "ERROR: subtitle auto-selection logic missing"; exit 1; }
+          grep -q 'playback_info_live_bitrate' \
+            app/src/main/java/org/jellyfin/androidtv/ui/playback/overlay/action/PlaybackInfoAction.kt \
+            || { echo "ERROR: playback info action missing"; exit 1; }
           echo "Custom patches verified"
       - name: Decode signing keystore
         env:

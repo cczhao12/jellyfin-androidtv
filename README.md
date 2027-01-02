@@ -46,7 +46,7 @@ requests! If you have a larger feature in mind please open an issue so we can di
 
 本仓库是 [jellyfin/jellyfin-androidtv](https://github.com/jellyfin/jellyfin-androidtv) 的个人定制分支，当前基线为上游 `master` 的 `e68c8f8`（2027-01-01，上游最新正式版为 `v0.20.3`）。定制改动全部在 `master` 上，Release 以 `custom-vX.Y.Z` 标签发布，APK 为 `arm64-v8a` 单架构、CI 内签名，同签名可直接覆盖安装。
 
-> 当前版本：`custom-v0.21.17`
+> 当前版本：`custom-v0.21.18`
 
 ### 定制功能一览
 
@@ -57,6 +57,8 @@ requests! If you have a larger feature in mind please open an issue so we can di
 | 拖动进度条后确认播放 | 设置 → 播放 → 拖动进度条后确认播放 | 开 | 关闭后，播放状态下拖动停止约 1 秒自动跳到新位置续播；暂停状态下仍保持暂停，需确认键；两套播放器均已适配 |
 | 转码输出分辨率与 STRM 转码码率 | 设置 → 播放 → 转码输出分辨率上限（第 4 项）；播放中控制条独立「分辨率上限」按钮；码率档位在设置/播放中画质菜单 | 自动 / 源码率与档位取低 | 转码时重写服务端转码 URL 的 `MaxWidth/MaxHeight` 为选定分辨率；STRM 等远程源另外把 `VideoBitrate` 上限设为 `min(源视频码率, 当前码率档位请求值)`（源码率缺失时用文件总码率 − 目标音频码率估算，都缺失则不改）；直连播放与 DirectStream 一律不动；码率档位为 40/20/10/7.5/5/2.5 Mbps（默认 40） |
 | 音轨记忆与音轨优选 | 设置 → 播放 → 音轨优选策略 | 优先不转码 | 手动选轨按条目/剧集记忆；默认优先选择不需要转码的音轨（AAC > AC3 > MP3 > EAC3 > OPUS > FLAC > 其它 > DTS > TrueHD，≤2 声道加分） |
+| 字幕自动载入与记忆 | 播放时自动生效；手动选择字幕即记忆 | 外部挂载字幕优先 | 片源有字幕时自动载入，优先级：外挂独立字幕（ass/srt/sub 等 `isExternal`）＞内嵌字幕；同档优先非强制、默认、中文；手动选轨按剧集/条目持久记忆（可记忆「无字幕」），未记忆时用全局最近选择兜底 |
+| 播放信息按钮 | 播放中控制条「播放信息」按钮 | 按需显示 | 点击时查询一次服务端 `/Sessions`；不转码显示直接播放，转码显示当前总码率、转码帧率、转码分辨率、转码原因；不打开不请求 |
 | 直连播放拖动对齐关键帧 | 无开关，自动生效 | 开 | 仅默认播放器（`VideoManager`）DirectPlay 生效；拖动时跳到最近的关键帧，避免部分 4K HEVC 片源在 RK3566 等硬解设备上直连 seek 卡死；转码/DirectStream 仍为精确 seek，新 Compose 播放器（`ExoPlayerBackend`）暂不受此项控制 |
 
 ### 各功能要点
@@ -73,6 +75,10 @@ requests! If you have a larger feature in mind please open an issue so we can di
 
 **音轨记忆与音轨优选**：`util/playback/AudioTrackSelector.kt` 按「语言+编码+声道」签名记录，键分 `i:<itemId>` 与 `s:<seriesId>`，仅用户手动选轨时写入，上限 200 条，存 `UserPreferences.audioTrackMemory`。`chooseDefaultAudioIndex()` 先查记忆再按策略打分（`PREFER_NO_TRANSCODE` / `PREFER_SURROUND` / `FOLLOW_DEVICE`）。`PlaybackController.setDefaultAudioIndex()` 接入该结果；注意 `onPlaybackStart()` 仅在 `eligibleAudioTrack < 0` 时才回退服务端默认，否则打分会被默认音轨顶掉。若某部剧被手动选轨「锁」住，再手动选回想要的音轨即可覆盖记忆。
 
+**字幕自动载入与记忆（0.21.18）**：`SubtitleSelection.kt` 的 `SubtitleSelector.selectInitialSubtitle()` 在 `PlaybackController.buildExoPlayerOptions()` 发 PlaybackInfo 之前选好 `subtitleStreamIndex`，让服务端一次就按所选字幕处理（烧录/外挂），避免先按默认字幕起播后再重启。选择顺序：当前条目/剧集持久记忆（含「无字幕」）→ 全局最近一次手动选择（按语言、外挂/内嵌偏好匹配）→ 无记忆时自动默认：`isExternal` 外挂字幕优先于内嵌字幕，同档按非强制、默认、中文、索引排序。手动选字幕通过 `setSubtitleIndex()` 写入 `subtitle_memory` SharedPreferences（剧集用 `series:<seriesId>`，电影/其它用 `item:<itemId>`），内部续播/切换字幕不写入；原 `VideoQueueManager` 的内存字幕语言记忆已删除。仅额外开销是启动播放时一次本地偏好读取和几条字幕流排序；自动选中的字幕如果是外挂/内嵌字幕，会带来正常的字幕下载/渲染或转码烧录开销。
+
+**播放信息按钮（0.21.18）**：默认（Leanback）播放器控制条新增 `PlaybackInfoAction`，点击时才请求一次 `GET /Sessions?deviceId=<当前设备>`，按当前条目匹配会话；`PlayMethod != TRANSCODE` 且无 `TranscodingInfo` 显示「直接播放」，否则显示当前码率（`TranscodingInfo.Bitrate` 总码率）、转码帧率、转码分辨率（`Width×Height`）和转码原因（常见 `TranscodeReason` 已中文化）。关闭对话框无后台轮询；不点击按钮不产生额外网络请求。
+
 **直连播放拖动对齐关键帧（0.21.12）**：默认播放器 `VideoManager.java` 在 `setMediaStreamInfo()` 记录 `useKeyframeSeek = (streamInfo.getPlayMethod() == PlayMethod.DIRECT_PLAY)`，`seekTo()` 前设置 `SeekParameters.CLOSEST_SYNC`（DirectPlay）或 `SeekParameters.EXACT`（其他）。背景：部分 4K HEVC 10bit 60fps 片源（如《两京十五日》S01E02，HEVC Main10 L5.1、IDR_N_LP、3 音轨）在 RK3566 盒子上直连播放从头到尾正常，但拖动/快进后停在最后一帧转圈；本地直连同样复现，转码后正常，排除 STRM/网络/服务端。代价：拖动位置会对齐到最近关键帧，GOP 较长时偏差约 2～3 秒，不影响正常观看。注意：此改动位于 `CustomPlaybackOverlayFragment` 使用的 `VideoManager`，走 `PlaybackManager`/`ExoPlayerBackend` 的新 Compose 播放器不在此路径内。
 
 ### 主要改动文件
@@ -83,6 +89,8 @@ requests! If you have a larger feature in mind please open an issue so we can di
 | `app/src/main/java/org/jellyfin/androidtv/preference/constant/MaxVideoResolution.kt` | 转码输出分辨率上限枚举 |
 | `app/src/main/java/org/jellyfin/androidtv/preference/constant/AudioTrackStrategy.kt` | 音轨优选策略枚举 |
 | `app/src/main/java/org/jellyfin/androidtv/util/playback/AudioTrackSelector.kt` | 音轨记忆与优选打分 |
+| `app/src/main/java/org/jellyfin/androidtv/ui/playback/SubtitleSelection.kt` | 字幕自动选择、外挂优先与持久字幕记忆 |
+| `app/src/main/java/org/jellyfin/androidtv/ui/playback/overlay/action/PlaybackInfoAction.kt` | 播放信息按钮与实时转码信息弹窗 |
 | `app/src/main/java/org/jellyfin/androidtv/ui/settings/screen/customization/SettingsCustomizationClockScreen.kt` | 时钟开关设置行 |
 | `app/src/main/java/org/jellyfin/androidtv/ui/settings/screen/playback/SettingsPlaybackScreen.kt`<br>`SettingsPlaybackPlayerScreen.kt`<br>`SettingsPlaybackAudioTrackStrategyScreen.kt` | 进度条、拖动确认、分辨率上限、音轨优选策略设置行 |
 | `app/src/main/java/org/jellyfin/androidtv/ui/playback/CustomPlaybackOverlayFragment.java`<br>`app/src/main/res/layout/vlc_player_interface.xml`<br>`app/src/main/res/drawable/persistent_progress.xml` | 默认播放器常驻时钟、贴底进度条 |
@@ -114,8 +122,9 @@ requests! If you have a larger feature in mind please open an issue so we can di
 | `0.21.15` | STRM 转码策略：转码已触发时把远程源转码 URL 的 `VideoBitrate` 设为源视频码率（缺失时用总码率−目标音频码率），保证输出码率不高于源码率且服务端保留所选分辨率；码率档位改为 40/20/10/7.5/5/2.5 Mbps（默认 40，旧值 `100` 迁移到 40，小数档位显示适配） |
 | `0.21.16` | 修正 STRM 转码码率：转码 URL 的 `VideoBitrate` 改为取 `min(源视频码率, 当前码率档位请求值)`，输出码率同时不超过源码率与播放器选定码率档位 |
 | `0.21.17` | 设置页的码率档位与转码分辨率上限改为点击后立即写入偏好再返回，避免依赖延迟的 `rememberPreference` 写入导致默认设置未保存、开机播放未按默认档位/分辨率生效 |
+| `0.21.18` | 新增字幕自动载入与持久字幕记忆（外挂独立字幕优先于内嵌字幕，按剧集/条目记忆，默认播放器）；新增播放信息按钮（转码时显示实时码率/帧率/分辨率/原因，直连显示直接播放）；清理原 `VideoQueueManager` 内存字幕记忆等冗余代码 |
 
-下一版从 `0.21.18` 起；若上游已发布更高正式版，则取不低于上游的版本号。`versionCode` 由 `buildSrc` 按 `MA.MI.PA.PR` 自动计算。
+下一版从 `0.21.19` 起；若上游已发布更高正式版，则取不低于上游的版本号。`versionCode` 由 `buildSrc` 按 `MA.MI.PA.PR` 自动计算。
 
 ### 构建与发版
 

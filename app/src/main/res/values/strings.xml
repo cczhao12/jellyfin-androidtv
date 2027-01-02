@@ -726,4 +726,13 @@
     <string name="segment_skip_outro">Skip outro</string>
     <string name="segment_skip_preview">Skip preview</string>
     <string name="segment_skip_recap">Skip recap</string>
+    <string name="playback_info_live_direct">Playback method: Direct play</string>
+    <string name="playback_info_live_method">Playback method: %1$s</string>
+    <string name="playback_info_live_transcode">Transcode</string>
+    <string name="playback_info_live_bitrate">Current bitrate: %1$s</string>
+    <string name="playback_info_live_framerate">Transcode frame rate: %1$s</string>
+    <string name="playback_info_live_resolution">Transcode resolution: %1$s</string>
+    <string name="playback_info_live_reasons">Transcode reason: %1$s</string>
+    <string name="playback_info_live_pending">Waiting for transcode data</string>
+    <string name="playback_info_live_unavailable">Unable to get current playback session info</string>
 </resources>

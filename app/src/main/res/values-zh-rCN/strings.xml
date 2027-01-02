@@ -709,4 +709,13 @@
     <string name="lbl_3d">3D</string>
     <string name="more">更多</string>
     <string name="playback_speed_value">%1$.2fx</string>
+    <string name="playback_info_live_direct">播放方式：直接播放</string>
+    <string name="playback_info_live_method">播放方式：%1$s</string>
+    <string name="playback_info_live_transcode">转码</string>
+    <string name="playback_info_live_bitrate">当前码率：%1$s</string>
+    <string name="playback_info_live_framerate">转码帧率：%1$s</string>
+    <string name="playback_info_live_resolution">转码分辨率：%1$s</string>
+    <string name="playback_info_live_reasons">转码原因：%1$s</string>
+    <string name="playback_info_live_pending">等待转码数据</string>
+    <string name="playback_info_live_unavailable">未获取到当前播放会话信息</string>
 </resources>
